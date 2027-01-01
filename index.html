@@ -15,15 +15,16 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <!-- loaded on the side, so a slow font server can't hold up the page -->
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=VT323&display=swap" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="src/styles.css?v=3.3.2">
-<link rel="stylesheet" href="src/finish.css?v=3.3.2">
-<link rel="stylesheet" href="src/metal.css?v=3.3.2">
+<link rel="stylesheet" href="src/styles.css?v=3.3.3">
+<link rel="stylesheet" href="src/finish.css?v=3.3.3">
+<link rel="stylesheet" href="src/metal.css?v=3.3.3">
+<link rel="stylesheet" href="src/plain.css?v=3.3.3">
 <script>
   // the saved appearance, before anything paints (Settings changes it later)
   (function () {
     var r = document.documentElement;
     window.atlasAppearance = function (ui) {
-      r.dataset.theme = 'metal';
+      r.dataset.theme = ui.look === 'light' || ui.look === 'dark' ? ui.look : 'metal';
       r.style.setProperty('--t', ui.textSize || 1);
       r.dataset.rack = ui.rackSide || 'right';
       r.dataset.tl = ui.tlPos || 'bottom';
@@ -95,13 +96,8 @@
         <button class="nav-icon" id="historyBtn" type="button" aria-label="History" title="History: go back to any point in this session" aria-expanded="false"><svg class="i" viewBox="0 0 24 24"><use href="#i-clock"/></svg></button>
       </div>
       <div class="tool-group">
-        <button class="nav-link fin-btn" id="metalBtn" type="button" aria-pressed="false" title="Change the metal, the dials and the buttons">Metal</button>
         <button class="nav-link" id="toolsBtn" type="button" aria-expanded="false">Tools</button>
-        <button class="nav-icon" id="settingsBtn" type="button" aria-label="Settings" title="Appearance and layout"><svg class="i" viewBox="0 0 24 24"><use href="#i-sliders"/></svg></button>
-        <button class="nav-icon" id="themeBtn" type="button" aria-label="Switch between light and dark appearance" title="Appearance">
-          <svg class="i theme-light" viewBox="0 0 24 24"><use href="#i-moon"/></svg>
-          <svg class="i theme-dark" viewBox="0 0 24 24"><use href="#i-sun"/></svg>
-        </button>
+        <button class="nav-link nav-settings" id="settingsBtn" type="button" aria-label="Settings" title="Light and Dark, text size and layout"><svg class="i" viewBox="0 0 24 24"><use href="#i-sliders"/></svg><span>Settings</span></button>
       </div>
       <div class="tool-group">
         <button class="nav-link" id="openBtn" type="button">Open</button>
@@ -345,6 +341,6 @@
   <symbol id="i-external" viewBox="0 0 24 24"><path d="M8 16 17 7M9.500 7H17v7.5"/></symbol>
 </svg>
 
-<script src="src/boot.js?v=3.3.2"></script>
+<script src="src/boot.js?v=3.3.3"></script>
 </body>
 </html>

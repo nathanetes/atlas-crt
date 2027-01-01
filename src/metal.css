@@ -19,7 +19,6 @@
   color-scheme: dark;
 }
 body { background: #0a0a0b; }
-#themeBtn { display: none; }
 
 /* ---------------------------------------------------------------- the plates */
 .nav, .browser, .rack, .timeline, .sheet { position: relative; isolation: isolate; }
@@ -298,3 +297,7 @@ body :is(.btn-primary, #recBtn, #exportBtn, .segment[aria-selected="true"], .chi
 body :is(.hint, .fineprint, .fx-text small, .rec-note, .ins-tip, .tl-empty p) { line-height: 1.45; }
 .is-knob > label { font-size: calc(10px * var(--t)); letter-spacing: -0.045em; }
 @media (max-width: 480px) { #redoBtn, #historyBtn { display: none; } .nav-link { padding: 0 6px; } }
+.nav-settings { display: inline-flex; align-items: center; gap: 6px; }
+.nav-settings .i { width: 15px; height: 15px; }
+@media (max-width: 900px) { .nav-settings span { display: none; } }
+@media (max-width: 480px) { .sheet-body { padding-inline: 12px; } .set-group { grid-template-columns: minmax(0, 1fr); } .set-row { gap: 10px; } .set-row > :first-child { flex: 0 0 auto; max-width: 84px; } .set-row .segment { padding-inline: 6px; } }
