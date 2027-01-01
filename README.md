@@ -29,8 +29,9 @@ Atlas does the work of a video effects app inside a browser tab: every frame run
 ## Using it
 
 1. Click **$ open photo/video** or drag a file onto the preview. The app starts on a built-in test card with the default settings, so you can see the effects right away.
-2. On the **Looks** tab, shape the picture with the six quick macros (tube, glow, moiré, color, grime, corrupt). Each one scales a whole family of controls, and 1.00 leaves the look as it is. Looks you save appear here too.
-3. On the **Adjust** tab, open any module for the full controls, or search for one by name. Double-click a control to reset it, or click its value to type one.
+2. Pick effects from the **Effects** tab on the left. Drag one into the signal chain on the right, drop it on the picture, or double-click it. Search finds any of them by name.
+3. In the **signal chain**, turn an effect's dials, switch it off to compare, or take it out with its x. **Clear** empties the chain. The effects run in the tube's own order, so the chain shows that order. Double-click a dial to reset it, or click its value to type one.
+   On the **Looks** tab, pick a finished look and shape it with the six quick dials (tube, glow, moiré, color, grime, corrupt). Each one scales a whole family of controls, and 1.00 leaves the look as it is. Looks you save appear here too.
 4. Click **Save still** for a PNG at the output size, or **Export video** to record.
 
 The controls over the picture step back while a clip plays and you aren't moving the pointer.
@@ -45,7 +46,7 @@ The controls over the picture step back while a clip plays and you aren't moving
 | C | Compare: drag on the picture to move the split between source and result |
 | Z | View output pixels at 100% |
 
-**Raster** (under Render on the Looks tab) sets the resolution of the simulated signal: LO is 120 lines, SD is 240, HI is 480, and FULL works at the source resolution. **480i** is 480 lines drawn as two interlaced fields, one per frame: anything moving shows combing on its edges, and detail one line tall flickers (line twitter), as on an interlaced TV. Exports get one field per frame too. **Output** sets the export size. The preview renders at screen resolution, so use 100% to check fine detail like the phosphor mask.
+**Raster** (under Output, at the end of the signal chain) sets the resolution of the simulated signal: LO is 120 lines, SD is 240, HI is 480, and FULL works at the source resolution. **480i** is 480 lines drawn as two interlaced fields, one per frame: anything moving shows combing on its edges, and detail one line tall flickers (line twitter), as on an interlaced TV. Exports get one field per frame too. **Output** sets the export size. The preview renders at screen resolution, so use 100% to check fine detail like the phosphor mask.
 
 ### Details and motion
 
@@ -89,7 +90,11 @@ Undo and redo are in the top bar. The clock button next to them lists everything
 
 ### Settings
 
-The sliders button opens Settings: System, Light, Dark or Terminal themes, any accent color, text size, the controls on either side, the timeline on top, on the bottom or hidden, and which modules show and in what order. Drag the gaps between panels to resize them. Pin any control to the top of Adjust from its automation popover.
+The sliders button opens Settings: text size, the signal chain on either side, and the timeline on top, on the bottom or hidden. Drag the gaps between panels to resize them.
+
+### Metal
+
+**Metal** in the top bar opens a tray of metals, dials and buttons. Drag one onto the top bar, a panel or the big dial to change what it's made of, or double-click it to use it everywhere. Undo steps back, and Reset returns to the finish Atlas comes with. Your finish is kept in your browser.
 
 ### VHS tape
 
@@ -184,7 +189,11 @@ Masks finer than a screen pixel are drawn as their average in the fitted preview
 
 ```
 index.html            page markup
-src/styles.css        the interface: same design system as covrt and cobalt, with Atlas's own accent
+src/styles.css        the interface's layout and parts
+src/metal.css         the satin metal look on top of it: panels, dials, type
+src/finish.css        what each metal, dial and button looks like, and the Metal tray
+src/finish.js         the Metal tray: dragging a finish onto a part
+src/finish-parts.js   which parts can change, and the finish each one starts with
 src/boot.js           start-up: checks the graphics, loads the files below, shows the notices
 src/gpu-check.js      the worker that does the checking, so a stuck GPU can't freeze the page
 src/shaders.js        GLSL for the datamosh, signal, composite and blur passes
@@ -193,13 +202,14 @@ src/glitch-shader.js  GLSL for the four glitch slots
 src/engine.js         WebGL2 setup, render targets and the pass order
 src/vhs.js            the tape stage: maps controls to ntsc-rs settings and runs it
 src/vhs.wasm          ntsc-rs compiled to WebAssembly (built from native/vhs)
+src/effects.js        the effects in the browser, and the controls each one brings
 src/params.js         every control (range, default), the quick macros and the looks
 src/automation.js     the maths of keyframe curves and LFOs
 src/app.js            the timeline clock, media loading, render loop, transport
 src/history.js        undo, redo and the history list
-src/rack.js           the controls: tabs, macros, modules, the automation popover, saved looks
+src/rack.js           the effects browser, the signal chain, the dials, the automation popover, saved looks
 src/timeline.js       the automation lanes and the velocity curve editor
-src/settings.js       appearance and layout
+src/settings.js       text size and layout
 src/export.js         PNG stills, real-time recording and frame-by-frame Pro rendering
 src/mp4.js            writes the MP4 file for Pro export
 native/vhs/           the small Rust wrapper around ntsc-rs, and build.sh to rebuild src/vhs.wasm
@@ -239,9 +249,9 @@ rustup target add wasm32-unknown-unknown
 
 ## Browser support
 
-Atlas CRT needs WebGL2, which current Chrome, Edge, Safari and Firefox all support. It opens any video format the browser can decode: H.264 MP4 and WebM everywhere, and HEVC `.mov` in Safari and in Chrome on macOS.
+Atlas CRT needs WebGL2, which current Chrome, Edge, Safari and Firefox all support. It opens any video format the browser can decode: H.264 MP4 and WebM everywhere, and HEVC `.mov` in Safari and in Chrome on macOS. Most browsers can't show ProRes: export those clips as H.264 first.
 
-The interface shares its design with [covrt](https://covrt.nathanetes.com) and [cobalt](https://cobalt.nathanetes.com). The Terminal theme uses the Nathan Etes Terminal design system and the [VT323](https://fonts.google.com/specimen/VT323) typeface from Google Fonts.
+The interface is set in [Space Mono](https://fonts.google.com/specimen/Space+Mono) by Colophon Foundry. Its license is in [docs/licenses/space-mono.txt](docs/licenses/space-mono.txt).
 
 ## Credits
 

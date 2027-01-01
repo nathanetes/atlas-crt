@@ -1,5 +1,26 @@
 # Changelog
 
+## v3.3.0-beta
+
+### Added
+
+- **An effects browser.** All 66 effects are in a list on the left, in groups, with search. Drag one into the chain, drop it on the picture, or double-click it.
+- **A signal chain.** The right panel shows only the effects you're using, each with its own dials, an on and off switch and a way to take it out.
+- **Metal.** A button in the top bar opens a tray of metals, dials and buttons you can drag onto any part of Atlas.
+
+### Changed
+
+- **A new look.** Satin titanium and black metal, round dials in place of most sliders, and Space Mono in capitals.
+- **Light, Dark and Terminal themes, the accent color, pinned controls and the module list in Settings are gone.** The Metal tray and the signal chain take their place.
+- **Your saved looks still open,** and effects look the same as before.
+
+## v3.2.4-beta
+
+### Fixed
+
+- **ProRes clips left a dead picture.** Some browsers open a clip they can't decode as if all were well, so Atlas went blank without a word. It now checks that there's really a picture before switching to the clip. If there isn't, it says so, names ProRes when that's the reason, and keeps what you had open.
+- **The last file you pick is the one that opens,** even if an earlier one takes longer to load.
+
 ## v3.2.3-beta
 
 ### Fixed
