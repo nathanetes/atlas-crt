@@ -45,6 +45,7 @@
   $('stillBtn').onclick = () => {
     if (!src.el || K.recording) return;
     // draw one clean full-size frame (no compare split) and copy it synchronously
+    if (!K.engine.prepare()) { toast('The graphics aren’t ready yet. Try again in a moment.'); return; }
     K.engine.setView(null);
     K.engine.render(K.effective(), K.clockNow(), 1, { uSplit: -1 });
     canvas.toBlob((blob) => {
@@ -73,6 +74,7 @@
     bar: $('recBar'), note: $('recNote'), actions: $('recActions'),
   };
   let job = null;
+  const GPU_RESET = 'the graphics reset partway. Try the export again.';
   const fmt = (s) => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
   const mb = (n) => (n / 1048576).toFixed(1) + ' MB';
 
@@ -277,6 +279,7 @@
     const length = K.timelineLength();
     if (!isFinite(length) || length <= 0) { toast('This clip has no readable length, so it cannot be exported.'); return; }
     const E = K.engine;
+    E.prepare();
     E.setView(null);
     if (pro.wide && 'drawingBufferColorSpace' in E.gl) E.gl.drawingBufferColorSpace = 'display-p3';
     const width = E.expW, height = E.expH, frames = Math.max(1, Math.round(length * pro.fps));
@@ -319,6 +322,7 @@
         if (src.kind === 'sample') src.el.draw(t);
         if (i === 0) { E.resetHistory(); E.render(K.effective(), t, i, { uSplit: -1, uTl: t }); } // fill the history with the first frame
         E.render(K.effective(), t, i, { uSplit: -1, uTl: t });
+        if (E.gl.isContextLost()) throw new Error(GPU_RESET);
         const frame = new VideoFrame(canvas, { timestamp: Math.round(t * 1e6), duration: Math.round(1e6 / pro.fps) });
         enc.encode(frame, { keyFrame: i % (pro.fps * 2) === 0 });
         frame.close();
@@ -357,6 +361,7 @@
 
   // drop the frames from where the playhead was, and fill the history with the first frame instead
   function freshStart() {
+    K.engine.prepare();
     K.engine.resetHistory();
     K.engine.render(K.effective(), K.clockNow(), 0, { uSplit: -1, uTl: K.timeNow() });
   }
@@ -421,7 +426,7 @@
     j.rec.onstop = () => {
       j.rec.stream.getVideoTracks().forEach((t) => t.stop());
       if (j.isVideo) src.el.onended = null;
-      if (j.cancelled) { closePanel(); toast('Export cancelled.'); return; }
+      if (j.cancelled) { closePanel(); toast(j.why || 'Export cancelled.'); return; }
       finish(new Blob(j.chunks, { type: j.mime.split(';')[0] }));
     };
     try { j.rec.stop(); } catch (e) { closePanel(); }
@@ -450,6 +455,13 @@
       }),
     );
   }
+
+  // a recording would carry on with black frames, so it ends here; Pro checks for itself
+  K.on('gpulost', () => {
+    if (!job || job.phase !== 'recording') return;
+    Object.assign(job, { cancelled: true, why: 'The recording stopped: ' + GPU_RESET });
+    stop();
+  });
 
   K.hooks.push(() => {
     if (!job || job.phase !== 'recording' || !job.started) return;

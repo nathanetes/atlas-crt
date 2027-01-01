@@ -185,6 +185,8 @@ Masks finer than a screen pixel are drawn as their average in the fitted preview
 ```
 index.html            page markup
 src/styles.css        the interface: same design system as covrt and cobalt, with Atlas's own accent
+src/boot.js           start-up: checks the graphics, loads the files below, shows the notices
+src/gpu-check.js      the worker that does the checking, so a stuck GPU can't freeze the page
 src/shaders.js        GLSL for the datamosh, signal, composite and blur passes
 src/screen-shader.js  GLSL for the screen pass, grade, Color FX and film
 src/glitch-shader.js  GLSL for the four glitch slots
