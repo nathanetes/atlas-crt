@@ -11,6 +11,8 @@ Everything renders on the GPU with WebGL2, on your machine. Nothing is uploaded 
 Atlas CRT lives at atlas-crt.nathanetes.com
 You can access the latest release there.
 
+It also runs as a Mac app, made from the same files. See [The Mac app](#the-mac-app).
+
 ## What your computer needs
 
 Atlas does the work of a video effects app inside a browser tab: every frame runs through about twenty GPU passes, and the VHS stage runs on the CPU. These are a rough guide, not tested limits.
@@ -212,6 +214,7 @@ src/timeline.js       the automation lanes and the velocity curve editor
 src/settings.js       text size and layout
 src/export.js         PNG stills, real-time recording and frame-by-frame Pro rendering
 src/mp4.js            writes the MP4 file for Pro export
+mac/                  the Mac app: a window around the files above, plus opening ProRes clips
 native/vhs/           the small Rust wrapper around ntsc-rs, and build.sh to rebuild src/vhs.wasm
 docs/                 images for this README, the previous factory looks, third-party licenses
 ```
@@ -234,6 +237,22 @@ auto: {
 ```
 
 `t` is in seconds, and `ease` is the curve out of that keyframe: the two handles of a cubic Bézier, or `'hold'`. The LFO's fields are listed in `src/automation.js`.
+
+## The Mac app
+
+`mac/` turns the website's own files into an app for Macs with Apple silicon, on macOS 13 or newer. It works without the internet, and adds one thing the website can't do: when you open a ProRes clip, it has macOS make an H.264 copy and plays that. The copy is removed afterward, and your original is only read. If a copy can't be made, you get the same message as on the website.
+
+To make the app, install Node 22 or newer and run this on a Mac:
+
+```bash
+cd mac && npm install && npm run make
+```
+
+`Atlas-mac.zip` lands in `mac/out`. Run it again after changing the website, so the app catches up. `npm start` opens it without packaging.
+
+The app isn't registered with Apple, so a Mac warns about it the first time. Try to open it once, then choose **Open Anyway** in System Settings, Privacy & Security.
+
+Looks you saved on the website stay there. Use **Export all** on the website and **Import** in the app to bring them over.
 
 ## Rebuilding the tape stage
 

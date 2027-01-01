@@ -20,6 +20,13 @@
 - **Light, Dark and Terminal themes, the accent color, pinned controls and the module list in Settings are gone.** The Metal tray and the signal chain take their place.
 - **Your saved looks still open,** and effects look the same as before.
 
+## Mac app, first version
+
+### Added
+
+- **Atlas as a Mac app,** made from the website's own files (`mac/`). The website itself works as before.
+- **ProRes clips open in the Mac app.** macOS makes a copy Atlas can play, and the original isn't touched.
+
 ## v3.2.4-beta
 
 ### Fixed
