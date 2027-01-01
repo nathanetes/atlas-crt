@@ -2,7 +2,7 @@
 // is frozen, intro and all. So a worker asks first (gpu-check.js), and the app's scripts only load once
 // it has an answer. Meanwhile the page stays alive, and says what it's waiting for if it takes long.
 (function () {
-  const VERSION = '3.3.1'; // on every file's address, so an update never mixes with older cached files
+  const VERSION = '3.3.2'; // on every file's address, so an update never mixes with older cached files
   const FILES = ['shaders', 'screen-shader', 'glitch-shader', 'vhs', 'engine', 'params', 'effects', 'automation',
     'app', 'history', 'rack', 'timeline', 'settings', 'finish-parts', 'finish', 'mp4', 'export'];
   const path = (name) => 'src/' + name + '.js?v=' + VERSION;

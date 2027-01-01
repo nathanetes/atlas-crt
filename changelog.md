@@ -1,5 +1,11 @@
 # Changelog
 
+## v3.3.2-beta
+
+### Fixed
+
+- **The space bar plays and pauses, whatever you pressed last.** After a press on a button, like the + on an effect, it pressed that button again. Enter still presses the chosen button, and a space still types in search, name and number fields.
+
 ## v3.3.1-beta
 
 ### Changed

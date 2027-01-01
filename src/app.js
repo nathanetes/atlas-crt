@@ -699,10 +699,20 @@
     else toast('Fullscreen is not available here.');
   };
 
+  // Space plays and pauses whatever was pressed last, and Enter presses the button that has the focus.
+  // Only a field that takes text or a number keeps it.
+  const playKey = (e) => e.code === 'Space' && !e.metaKey && !e.ctrlKey && !e.altKey
+    && !e.target.closest('input:not([type=range]), textarea');
+  addEventListener('keydown', (e) => {
+    if (!playKey(e)) return;
+    e.preventDefault();
+    if (!e.repeat) togglePlay();
+  }, true);
+  addEventListener('keyup', (e) => { if (playKey(e)) e.preventDefault(); }, true); // a button is pressed as Space comes up
+
   document.addEventListener('keydown', (e) => {
     if (e.target.closest('input:not([type=range]), select, textarea') || e.metaKey || e.ctrlKey) return;
-    if (e.code === 'Space' && !e.target.closest('button')) { e.preventDefault(); togglePlay(); }
-    else if (e.key === 'c' || e.key === 'C') setCompare(!state.compare);
+    if (e.key === 'c' || e.key === 'C') setCompare(!state.compare);
     else if (e.key === 'z' || e.key === 'Z') $('zoomBtn').click();
   });
 
