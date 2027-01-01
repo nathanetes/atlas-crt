@@ -713,6 +713,8 @@
   K.on('activate', (k) => { setActive(k); const L = lanes.get(k); if (L) L.root.scrollIntoView({ block: 'nearest' }); });
   K.on('source', () => { paintLength(); });
   K.on('theme', () => { readColors(); paintEverything(); });
+  // the ruler is drawn, so it waits for the font
+  if (document.fonts && document.fonts.load) document.fonts.load('10px "Space Mono"').then(() => { readColors(); paintEverything(); }).catch(() => {});
   K.on('layout', () => { measure(); paintEverything(); });
   new ResizeObserver(() => { measure(); paintEverything(); }).observe(grid);
 

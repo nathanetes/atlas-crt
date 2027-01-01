@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-theme="dark">
+<html lang="en" data-theme="metal">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -15,27 +15,21 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <!-- loaded on the side, so a slow font server can't hold up the page -->
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=VT323&display=swap" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="src/styles.css?v=3.2.4">
+<link rel="stylesheet" href="src/styles.css?v=3.3.0">
+<link rel="stylesheet" href="src/finish.css?v=3.3.0">
+<link rel="stylesheet" href="src/metal.css?v=3.3.0">
 <script>
   // the saved appearance, before anything paints (Settings changes it later)
   (function () {
     var r = document.documentElement;
     window.atlasAppearance = function (ui) {
-      if (ui.theme === 'system') r.removeAttribute('data-theme'); else r.dataset.theme = ui.theme || 'dark';
+      r.dataset.theme = 'metal';
       r.style.setProperty('--t', ui.textSize || 1);
       r.dataset.rack = ui.rackSide || 'right';
       r.dataset.tl = ui.tlPos || 'bottom';
-      r.style.setProperty('--rack-w', (ui.rackW || 372) + 'px');
-      r.style.setProperty('--tl-h', (ui.tlH || 290) + 'px');
-      if (ui.accent) {
-        var n = parseInt(ui.accent.slice(1), 16);
-        var lum = (0.2126 * (n >> 16 & 255) + 0.7152 * (n >> 8 & 255) + 0.0722 * (n & 255)) / 255;
-        r.style.setProperty('--accent', ui.accent);
-        r.style.setProperty('--on-accent', lum > 0.55 ? '#04140a' : '#ffffff');
-      } else {
-        r.style.removeProperty('--accent');
-        r.style.removeProperty('--on-accent');
-      }
+      r.style.setProperty('--rack-w', (ui.rackW || 356) + 'px');
+      r.style.setProperty('--browser-w', (ui.browserW || 244) + 'px');
+      r.style.setProperty('--tl-h', (ui.tlH || 236) + 'px');
     };
     try { atlasAppearance(JSON.parse(localStorage.getItem('atlas.ui') || '{}')); } catch (e) {}
   })();
@@ -89,10 +83,9 @@
   })();
 </script>
 <div class="app" id="app">
-  <header class="nav">
+  <header class="nav lit" data-metal="titanium" data-key="titanium">
     <a class="brand" href="./" aria-label="Atlas CRT, home">
-      <svg class="brand-mark" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-atlas"/></svg>
-      <span class="brand-name">Atlas CRT</span>
+      <img src="media/metal/atlas-logo.webp" alt="Atlas CRT" width="260" height="46">
     </a>
     <p class="nav-source"><span id="srcName"></span><span id="badge"></span></p>
     <div class="nav-links">
@@ -102,6 +95,7 @@
         <button class="nav-icon" id="historyBtn" type="button" aria-label="History" title="History: go back to any point in this session" aria-expanded="false"><svg class="i" viewBox="0 0 24 24"><use href="#i-clock"/></svg></button>
       </div>
       <div class="tool-group">
+        <button class="nav-link fin-btn" id="metalBtn" type="button" aria-pressed="false" title="Change the metal, the dials and the buttons">Metal</button>
         <button class="nav-link" id="toolsBtn" type="button" aria-expanded="false">Tools</button>
         <button class="nav-icon" id="settingsBtn" type="button" aria-label="Settings" title="Appearance and layout"><svg class="i" viewBox="0 0 24 24"><use href="#i-sliders"/></svg></button>
         <button class="nav-icon" id="themeBtn" type="button" aria-label="Switch between light and dark appearance" title="Appearance">
@@ -119,6 +113,46 @@
   </header>
 
   <div class="work" id="work">
+    <aside class="browser lit" id="browser" aria-label="Effects and looks" data-metal="titanium" data-dial="black" data-key="black">
+      <div class="panel-head" id="browserTabs"></div>
+      <div class="pane" id="pane-effects">
+        <div class="search-bar">
+          <svg class="i" viewBox="0 0 24 24"><use href="#i-search"/></svg>
+          <input type="search" id="fxSearch" placeholder="Search effects" aria-label="Search effects" autocomplete="off">
+        </div>
+        <div class="pane-scroll" id="fxList" role="listbox" aria-label="Effects"></div>
+        <p class="hint search-none" id="searchNone" hidden>No effects match that.</p>
+      </div>
+      <div class="pane" id="pane-looks" hidden>
+        <div class="pane-scroll">
+          <section class="sec">
+          <div class="chips" role="tablist" id="catTabs"></div>
+          <div class="looks-grid" id="presetGrid"></div>
+          <div class="look-tools" id="mineTools" hidden>
+            <button class="btn btn-secondary btn-xs" id="importLooks" type="button"><svg class="i" viewBox="0 0 24 24"><use href="#i-upload"/></svg>Import</button>
+            <button class="btn btn-secondary btn-xs" id="exportLooks" type="button"><svg class="i" viewBox="0 0 24 24"><use href="#i-download"/></svg>Export All</button>
+            <input type="file" id="looksFile" accept=".json,application/json" hidden>
+            <p class="fineprint" id="mineNote"></p>
+          </div>
+          <form class="save-look" id="saveForm">
+            <input id="presetName" type="text" placeholder="Name This Look" maxlength="40" aria-label="Look name" autocomplete="off">
+            <button class="btn btn-primary btn-xs" id="savePreset" type="submit">Save</button>
+          </form>
+          <div class="sec-actions">
+            <button class="btn btn-plain btn-xs" id="randomBtn" type="button">Randomize</button>
+          </div>
+        </section>
+          <section class="sec">
+            <h2 class="sec-title">Quick</h2>
+            <div class="knobs" id="quick"></div>
+          </section>
+        </div>
+      </div>
+      <div class="master" id="master"></div>
+    </aside>
+
+    <div class="resizer resizer-x" id="browserResize" role="separator" aria-orientation="vertical" aria-label="Resize the browser"></div>
+
     <section class="stage" aria-label="Preview">
       <div class="viewport" id="viewport">
         <canvas id="out" aria-label="Processed preview"></canvas>
@@ -148,34 +182,20 @@
 
     <div class="resizer resizer-x" id="rackResize" role="separator" aria-orientation="vertical" aria-label="Resize controls"></div>
 
-    <aside class="rack" id="rack" aria-label="Controls">
-      <div class="rack-head" id="rackTabs" role="tablist" aria-label="Controls"></div>
-      <div class="rack-scroll">
-        <div id="pane-looks">
-          <section class="sec">
-            <div class="chips" role="tablist" id="catTabs"></div>
-            <div class="looks-grid" id="presetGrid"></div>
-            <div class="look-tools" id="mineTools" hidden>
-              <button class="btn btn-secondary btn-xs" id="importLooks" type="button"><svg class="i" viewBox="0 0 24 24"><use href="#i-upload"/></svg>Import</button>
-              <button class="btn btn-secondary btn-xs" id="exportLooks" type="button"><svg class="i" viewBox="0 0 24 24"><use href="#i-download"/></svg>Export All</button>
-              <input type="file" id="looksFile" accept=".json,application/json" hidden>
-              <p class="fineprint" id="mineNote"></p>
-            </div>
-            <form class="save-look" id="saveForm">
-              <input id="presetName" type="text" placeholder="Name This Look" maxlength="40" aria-label="Look name" autocomplete="off">
-              <button class="btn btn-primary btn-xs" id="savePreset" type="submit">Save</button>
-            </form>
-            <div class="sec-actions">
-              <button class="btn btn-plain btn-xs" id="randomBtn" type="button">Randomize</button>
-              <button class="btn btn-plain btn-xs" id="resetBtn" type="button">Reset All</button>
-            </div>
-          </section>
-          <section class="sec" id="quickSec">
-            <h2 class="sec-title">Quick</h2>
-            <p class="hint">Each macro scales a family of controls. 1.00 leaves the look as it is.</p>
-          </section>
-          <section class="sec">
-            <h2 class="sec-title">Render</h2>
+    <aside class="rack" id="rack" aria-label="Signal chain" data-metal="black" data-dial="titanium" data-key="black">
+      <div class="panel-head chain-head">
+        <h2>Signal Chain</h2>
+        <span id="chainCount"></span>
+        <button class="btn btn-secondary btn-xs" id="clearBtn" type="button" hidden>Clear</button>
+      </div>
+      <div class="pane-scroll" id="chainScroll">
+        <div class="chain" id="chain"></div>
+        <div class="chain-empty" id="chainEmpty">
+          <svg class="i" viewBox="0 0 24 24"><use href="#i-plus"/></svg>
+          <p>Drag an effect here, or double-click it.</p>
+        </div>
+        <section class="output">
+          <h3>Output</h3>
             <div class="field-row"><span class="field-name" id="qLabel">Raster</span><div id="quality" aria-labelledby="qLabel"></div></div>
             <div class="field-row">
               <label class="field-name" for="ratioSel">Aspect Ratio</label>
@@ -203,30 +223,14 @@
                 <option value="source">Source size</option>
               </select>
             </div>
-          </section>
-        </div>
-        <div id="pane-adjust" hidden>
-          <div class="search-bar">
-            <svg class="i" viewBox="0 0 24 24"><use href="#i-search"/></svg>
-            <input type="search" id="paramSearch" placeholder="Search controls" aria-label="Search controls" autocomplete="off">
-          </div>
-          <section class="sec" id="pinnedSec" hidden>
-            <h2 class="sec-title">Pinned</h2>
-            <div class="ctls" id="pinned"></div>
-          </section>
-          <section class="sec" id="masterSec">
-            <h2 class="sec-title">Master</h2>
-          </section>
-          <div id="modules"></div>
-          <p class="hint search-none" id="searchNone" hidden>No controls match that.</p>
-        </div>
+        </section>
       </div>
     </aside>
   </div>
 
   <div class="resizer resizer-y" id="tlResize" role="separator" aria-orientation="horizontal" aria-label="Resize timeline"></div>
 
-  <section class="timeline" id="timeline" aria-label="Automation timeline">
+  <section class="timeline" id="timeline" aria-label="Automation timeline" data-metal="black" data-dial="titanium" data-key="black">
     <div class="tl-bar">
       <h2 class="tl-title">Automation</h2>
       <button class="btn btn-secondary btn-xs" id="tlAdd" type="button" aria-expanded="false"><svg class="i" viewBox="0 0 24 24"><use href="#i-plus"/></svg>Add Parameter</button>
@@ -341,6 +345,6 @@
   <symbol id="i-external" viewBox="0 0 24 24"><path d="M8 16 17 7M9.500 7H17v7.5"/></symbol>
 </svg>
 
-<script src="src/boot.js?v=3.2.4"></script>
+<script src="src/boot.js?v=3.3.0"></script>
 </body>
 </html>

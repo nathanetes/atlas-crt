@@ -1,9 +1,10 @@
-// Atlas CRT controls: the looks and adjust tabs, quick macros, every module's controls, the
+// Atlas CRT controls: the effects browser, the signal chain, looks, quick macros, the
 // automation popover (keyframes or an LFO for any control), saved looks and this browser's session.
 (function () {
   const K = window.Atlas;
   if (!K || !K.engine) return;
   const { MASTER, MACROS, GROUPS, DEFAULTS, BY_KEY, PRESETS, CATS, MOIRE_MOTION } = window.AtlasParams;
+  const FX = window.AtlasFx;
   const Auto = window.AtlasAuto;
   const $ = (id) => document.getElementById(id);
   const { state, store, toast, el, icon, ui } = K;
@@ -12,12 +13,23 @@
   // Every change ends here: the session is saved, and history records a step once it settles.
   K.changed = (label) => { persist(); K.history.note(label); };
 
-  // ------------------------------------------------------------ tabs
+  // ------------------------------------------------------------ tabs: effects or looks, and the chain too on a phone
   function showPane(name) {
-    ['looks', 'adjust'].forEach((p) => { $('pane-' + p).hidden = p !== name; });
+    document.documentElement.dataset.pane = name;
+    $('pane-effects').hidden = name === 'looks';
+    $('pane-looks').hidden = name !== 'looks';
     store('atlas.pane', name);
   }
-  const setPane = K.segmented($('rackTabs'), [['looks', 'Looks'], ['adjust', 'Adjust']], 'looks', showPane);
+  const phone = matchMedia('(max-width: 900px)');
+  let setPane;
+  function buildTabs() {
+    const items = [['effects', 'Effects'], ['looks', 'Looks'], ...(phone.matches ? [['chain', 'Chain']] : [])];
+    let now = store('atlas.pane');
+    if (!items.some(([v]) => v === now)) now = 'effects';
+    setPane = K.segmented($('browserTabs'), items, now, showPane);
+    showPane(now);
+  }
+  phone.addEventListener('change', buildTabs);
 
   // ------------------------------------------------------------ one control row
   const rows = new Map();
@@ -95,7 +107,8 @@
     r.subs.append(box);
   }
 
-  function buildControl(c, parent, group) {
+  // a control is a knob with its name and value, a menu or a color. flat: its details sit beside it.
+  function buildControl(c, parent, flat) {
     const row = el('div', 'ctl');
     const box = el('div', 'ctl-box');
     box.append(row);
@@ -103,7 +116,7 @@
     const label = el('label', '', c.l);
     label.htmlFor = id;
     label.title = c.u && c.u.length >= 4 ? c.u + ' · double-click to reset' : 'Double-click to reset';
-    const under = c.of && rows.get(c.of);
+    const under = !flat && c.of && rows.get(c.of);
     if (under) { subsOf(under); parent = under.details; }
     const more = el('button', 'ctl-more');
     more.type = 'button';
@@ -111,7 +124,7 @@
     more.setAttribute('aria-expanded', 'false');
     more.setAttribute('aria-label', 'More for ' + c.l);
     more.title = 'Details and motion';
-    const r = { c, row, box, more, home: parent, search: (c.l + ' ' + (group || '')).toLowerCase(), sliding: false, dragKey: null };
+    const r = { c, row, box, more, sliding: false, dragKey: null };
     more.onclick = () => toggleSubs(r);
     row.append(more, label);
     if (c.color) {
@@ -127,9 +140,12 @@
       input.onchange = () => setParam(c.k, +input.value);
       row.append(input);
     } else {
-      const slide = el('div', 'slider');
+      row.classList.add('is-knob');
+      const slide = (r.knob = el('div', 'knob'));
       const input = (r.input = el('input'));
       input.type = 'range';
+      // the ring fills from the value that does nothing, so a two-way control fills from its middle
+      slide.style.setProperty('--z', share(c, clamp(c.n !== undefined ? c.n : c.min < 0 && c.max > 0 ? 0 : c.min, c.min, c.max)));
       if (c.pow) { input.min = 0; input.max = 1; input.step = 0.001; }
       else { input.min = c.min; input.max = c.max; input.step = c.step; }
       input.oninput = () => setParam(c.k, c.pow ? fromShare(c, +input.value) : +input.value);
@@ -139,9 +155,7 @@
       const release = () => { r.sliding = false; r.dragKey = null; };
       input.addEventListener('pointerup', release);
       input.addEventListener('change', release);
-      r.mark = el('span', 'live-mark');
-      r.mark.hidden = true;
-      slide.append(input, r.mark);
+      slide.append(el('i', 'knob-ring'), el('i', 'knob-cap'), input);
       r.out = el('button', 'ctl-value');
       r.out.type = 'button';
       r.out.title = 'Click to type a value';
@@ -151,6 +165,7 @@
       r.modBtn.setAttribute('aria-expanded', 'false');
       r.modBtn.onclick = () => openMod(c.k, r.modBtn);
       row.append(slide, r.out, r.modBtn);
+      turn(input);
     }
     r.input.id = id;
     label.ondblclick = () => setParam(c.k, DEFAULTS[c.k]);
@@ -204,14 +219,44 @@
     r.modBtn.replaceChildren(icon(mode === 'lfo' ? 'i-lfo' : mode === 'keys' ? 'i-key-on' : 'i-key'));
     r.modBtn.title = (mode === 'lfo' ? 'LFO on ' : mode === 'keys' ? 'Keyframes on ' : 'Automate ') + r.c.l.toLowerCase();
     r.modBtn.setAttribute('aria-label', r.modBtn.title);
-    r.mark.hidden = mode !== 'lfo' || a.off;
   }
   function paintValue(r, v) {
     if (r.c.color) { r.input.value = '#' + Math.round(v).toString(16).padStart(6, '0'); return; }
     if (r.c.opts) { r.input.value = String(v); return; }
     r.input.value = r.c.pow ? share(r.c, v) : v;
-    r.input.style.setProperty('--pct', share(r.c, v) * 100 + '%');
+    r.knob.style.setProperty('--v', share(r.c, v));
     r.out.textContent = fmtVal(r.c, v);
+  }
+
+  // a knob follows the hand and never jumps to it: up or right turns it up, Shift is fine
+  const TRAVEL = 220; // px of drag for the whole range
+  function turn(input) {
+    input.addEventListener('pointerdown', (e) => {
+      if (e.button) return;
+      const lo = +input.min, hi = +input.max;
+      let v = +input.value, x = e.clientX, y = e.clientY;
+      input.setPointerCapture(e.pointerId);
+      input.focus({ preventScroll: true });
+      const move = (ev) => {
+        if (ev.pointerId !== e.pointerId) return;
+        const d = ev.clientX - x - (ev.clientY - y);
+        x = ev.clientX; y = ev.clientY;
+        if (!d) return;
+        v = clamp(v + (d / TRAVEL) * (hi - lo) * (ev.shiftKey ? 0.15 : 1), lo, hi);
+        input.value = v;
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+      };
+      const stop = (ev) => {
+        if (ev.pointerId !== e.pointerId) return;
+        input.removeEventListener('pointermove', move);
+        ['pointerup', 'pointercancel'].forEach((t) => input.removeEventListener(t, stop));
+        input.dispatchEvent(new Event('change', { bubbles: true }));
+      };
+      input.addEventListener('pointermove', move);
+      ['pointerup', 'pointercancel'].forEach((t) => input.addEventListener(t, stop));
+    });
+    // the browser would otherwise jump it to where you pressed
+    ['mousedown', 'touchstart'].forEach((t) => input.addEventListener(t, (e) => e.preventDefault(), { passive: false }));
   }
 
   function setParam(k, v) {
@@ -229,8 +274,9 @@
       K.emit('auto', k);
     }
     paintRow(k);
+    if (FX.OWNER[k]) state.chain[FX.OWNER[k]] = true; // it stays in the chain, even turned all the way down
     if (state.look) { state.look = null; paintLooks(); }
-    paintModules();
+    paintChain();
     K.changed(BY_KEY[k].l);
   }
 
@@ -290,7 +336,7 @@
     // after any change to an automated control: repaint it everywhere and record it
     refresh(k, label) {
       paintRow(k);
-      paintModules();
+      paintChain();
       K.emit('auto', k);
       K.changed(label);
     },
@@ -307,7 +353,7 @@
       const r = rows.get(k), a = state.auto[k], live = K.live[k];
       if (!r || !r.modBtn || live === undefined) continue;
       if (a.mode === 'lfo') {
-        r.mark.style.left = `calc(7px + (100% - 14px) * ${share(r.c, live)})`;
+        r.knob.style.setProperty('--v', share(r.c, live));
         r.out.textContent = fmtVal(r.c, live);
       } else if (!r.sliding && live !== r.shown) {
         paintValue(r, (r.shown = live));
@@ -380,19 +426,12 @@
     const k = popK, c = BY_KEY[k], a = state.auto[k];
     lfoRefs = null;
     const head = el('div', 'pop-head');
-    const pin = el('button', 'icon-btn');
-    pin.type = 'button';
-    pin.title = 'Pin this control to the top of Adjust';
-    pin.setAttribute('aria-label', pin.title);
-    pin.setAttribute('aria-pressed', String(ui.pinned.includes(k)));
-    pin.append(icon('i-pin'));
-    pin.onclick = () => { togglePin(k); pin.setAttribute('aria-pressed', String(ui.pinned.includes(k))); };
     const close = el('button', 'icon-btn');
     close.type = 'button';
     close.setAttribute('aria-label', 'Close');
     close.append(icon('i-x'));
     close.onclick = K.closePops;
-    head.append(el('h3', 'pop-title', c.l), pin, close);
+    head.append(el('h3', 'pop-title', c.l), close);
     const segHost = el('div');
     K.segmented(segHost, [['off', 'Off'], ['keys', 'Keyframes'], ['lfo', 'LFO']], a ? a.mode : 'off', (v) => {
       if (v === 'off') K.automate.remove(k); else K.automate.setMode(k, v);
@@ -573,121 +612,255 @@
     dot.style.top = 50 - Auto.lfoAt(l, t) * 42 + '%';
   }
 
-  // ------------------------------------------------------------ quick + master + modules
-  const quickRows = el('div', 'ctls'), masterRows = el('div', 'ctls');
-  $('quickSec').append(quickRows);
-  $('masterSec').append(masterRows);
-  buildControl(MASTER[0], quickRows, 'Quick');
-  MACROS.forEach((m) => buildControl(m, quickRows, 'Quick macro'));
-  MASTER.slice(1).forEach((c) => buildControl(c, masterRows, 'Master'));
+  // ------------------------------------------------------------ quick + master
+  MACROS.forEach((m) => buildControl(m, $('quick')));
+  MASTER.forEach((c) => buildControl(c, $('master')));
 
-  const mods = new Map();
-  GROUPS.forEach((g) => {
-    const d = el('details', 'mod');
-    d.open = (ui.modOpen || []).includes(g.id);
-    const s = el('summary');
+  // ------------------------------------------------------------ the signal chain
+  // One card for each effect, in the order the engine draws them. A card shows while its effect is in
+  // the chain: you added it, or the look you picked uses it.
+  const cards = new Map();
+  const iconBtn = (name, title, cls, fn) => {
+    const b = el('button', 'icon-btn ' + cls);
+    b.type = 'button';
+    b.title = title;
+    b.setAttribute('aria-label', title);
+    b.append(icon(name));
+    b.onclick = (e) => { e.preventDefault(); e.stopPropagation(); fn(); };
+    return b;
+  };
+  FX.LIST.forEach((f) => {
+    const one = f.keys.length === 1;
+    const d = el(one ? 'div' : 'details', 'fx' + (one ? ' fx-one' : ''));
+    d.dataset.fx = f.id;
+    const head = el(one ? 'div' : 'summary', 'fx-head');
+    const name = el('span', 'fx-name', f.name);
     const power = el('button', 'switch');
     power.type = 'button';
     power.setAttribute('role', 'switch');
-    power.title = 'Switch ' + g.title + ' on or off';
+    power.title = 'Switch ' + f.name + ' on or off';
     power.setAttribute('aria-label', power.title);
     power.onclick = (e) => {
       e.preventDefault(); e.stopPropagation();
-      state.enabled[g.id] = !state.enabled[g.id];
-      paintModules();
-      K.changed(g.title + (state.enabled[g.id] ? ' on' : ' off'));
+      state.enabled[f.id] = state.enabled[f.id] === false;
+      state.chain[f.id] = true;
+      paintChain();
+      K.changed(name.textContent + (state.enabled[f.id] ? ' on' : ' off'));
     };
-    const reset = el('button', 'icon-btn mod-reset');
-    reset.type = 'button';
-    reset.title = 'Return ' + g.title + ' to its defaults';
-    reset.setAttribute('aria-label', reset.title);
-    reset.append(icon('i-reset'));
-    reset.onclick = (e) => {
-      e.preventDefault(); e.stopPropagation();
-      g.controls.forEach((c) => { state.params[c.k] = DEFAULTS[c.k]; delete state.auto[c.k]; paintRow(c.k); });
-      state.look = null;
-      paintLooks(); paintModules();
-      K.emit('auto');
-      K.changed('Reset ' + g.title);
-    };
-    const dot = el('span', 'mod-dot');
-    s.append(icon('i-chevron', 'mod-chev'), el('span', 'mod-title', g.title), dot, el('span', 'mod-spacer'), reset, power);
-    const body = el('div', 'mod-body');
-    body.append(el('p', 'hint', g.hint));
-    g.controls.forEach((c) => buildControl(c, body, g.title));
-    d.append(s, body);
-    d.addEventListener('toggle', () => {
-      if (searching) return;
-      ui.modOpen = [...mods.values()].filter((m) => m.d.open).map((m) => m.g.id);
-      K.saveUi();
-    });
-    $('modules').append(d);
-    mods.set(g.id, { g, d, power, dot });
+    const out = iconBtn('i-x', 'Take ' + f.name + ' out of the chain', 'fx-out', () => removeFx(f.id));
+    const mark = icon('i-lfo', 'fx-auto');
+    const acts = [mark, out, power];
+    if (one) {
+      const body = el('div', 'fx-solo');
+      buildControl(BY_KEY[f.keys[0]], body, true);
+      head.append(name, body, ...acts);
+      d.append(head);
+    } else {
+      head.append(icon('i-chevron', 'fx-chev'), name, ...acts);
+      const body = el('div', 'knobs');
+      // an effect that is one control and its details shows them all; a bigger one keeps them in drop downs
+      const tops = f.keys.filter((k) => !BY_KEY[k].of).length;
+      const glitch = /^glitch/.test(f.id);
+      f.keys.forEach((k) => buildControl(BY_KEY[k], body, tops === 1 || glitch));
+      const first = rows.get(f.keys[0]).row.querySelector('label');
+      if (first.textContent === f.name || f.id === 'vhs') first.textContent = 'Amount';
+      d.append(head, body);
+      head.title = f.hint;
+    }
+    $('chain').append(d);
+    cards.set(f.id, { f, d, name, power, mark });
   });
 
-  function paintModules() {
-    for (const { g, d, power, dot } of mods.values()) {
-      const on = state.enabled[g.id];
-      d.classList.toggle('off', !on);
-      power.setAttribute('aria-checked', String(on));
-      dot.hidden = !g.controls.some((c) => state.auto[c.k]);
+  const inChain = (f) => !!state.chain[f.id] || f.keys.some((k) => state.auto[k] || Auto.microOn(state.micro[k])) || FX.inUse(f, state.params);
+  function paintChain() {
+    let n = 0;
+    const used = new Set();
+    for (const [id, { f, d, name, power, mark }] of cards) {
+      const on = inChain(f);
+      d.hidden = !on;
+      if (!on) continue;
+      n++;
+      used.add(id);
+      if (f.cat === 'Glitch') {
+        const type = state.params['g' + id.slice(-1) + 'Type'];
+        used.add('glitch:' + type);
+        name.textContent = FX.GLITCHES[type];
+      }
+      const live = state.enabled[id] !== false;
+      d.classList.toggle('off', !live);
+      power.setAttribute('aria-checked', String(live));
+      mark.classList.toggle('on', f.keys.some((k) => state.auto[k]));
     }
+    $('chainCount').textContent = n ? String(n) : '';
+    $('chainEmpty').hidden = n > 0;
+    $('clearBtn').hidden = !n;
+    browse.forEach(({ b, e }) => b.classList.toggle('used', used.has(e.id)));
   }
-  const paintAll = () => { rows.forEach((_, k) => paintRow(k)); paintModules(); paintLooks(); K.emit('auto'); };
+  const paintAll = () => { rows.forEach((_, k) => paintRow(k)); paintChain(); paintLooks(); K.emit('auto'); };
 
-  // the module order, hidden modules and pinned controls from Settings
-  K.modules = () => GROUPS.map((g) => ({ id: g.id, title: g.title }));
-  K.layoutModules = () => {
-    const ids = GROUPS.map((g) => g.id);
-    // a module added since the order was saved goes where it belongs, after the one it follows
-    const order = ui.modOrder.filter((id) => mods.has(id));
-    ids.forEach((id, i) => { if (!order.includes(id)) order.splice(i ? order.indexOf(ids[i - 1]) + 1 : 0, 0, id); });
-    ui.modOrder = order;
-    order.forEach((id) => {
-      const m = mods.get(id);
-      $('modules').append(m.d);
-      m.hideByUser = ui.modHidden.includes(id);
-      m.d.hidden = m.hideByUser;
+  // bring a card into view and light it up for a moment
+  function showCard(id) {
+    const { d } = cards.get(id);
+    if (phone.matches) { toast(cards.get(id).name.textContent + ' is in the chain'); } else d.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    d.classList.remove('fresh');
+    void d.offsetWidth;
+    d.classList.add('fresh');
+  }
+
+  // put an effect in the chain, turned up enough to see. id is an effect, or 'glitch:3' for a kind of glitch.
+  function addFx(id) {
+    const entry = FX.BROWSER.find((e) => e.id === id);
+    let f = FX.BY_ID[id];
+    if (entry && entry.type !== undefined) {
+      f = FX.LIST.find((x) => x.cat === 'Glitch' && !inChain(x));
+      if (!f) { toast('All four glitch slots are in use. Take one out first.'); return; }
+    }
+    if (inChain(f)) { if (cards.get(f.id).d.tagName === 'DETAILS') cards.get(f.id).d.open = true; showCard(f.id); return; }
+    const quiet = state.params.rainbow <= 0.001 && state.params.moire <= 0.001;
+    f.keys.forEach((k) => { state.params[k] = k in f.kick ? f.kick[k] : DEFAULTS[k]; });
+    if (entry && entry.type !== undefined) state.params['g' + f.id.slice(-1) + 'Type'] = entry.type;
+    if (f.id === 'ntsc' && !(state.params.vhs > 0.001)) { state.params.vhs = 1; state.params.vhsSpeed = 0; state.chain.vhs = true; }
+    state.chain[f.id] = true;
+    state.enabled[f.id] = true;
+    state.look = null;
+    if (f.id === 'moire' && quiet) startMoireMotion();
+    const { d } = cards.get(f.id);
+    if (d.tagName === 'DETAILS') { cards.forEach((c) => { if (c.d !== d) c.d.open = false; }); d.open = true; }
+    f.keys.forEach(paintRow);
+    paintRow('vhs'); paintRow('vhsSpeed');
+    paintChain(); paintLooks();
+    K.emit('auto');
+    K.changed('Add ' + (entry ? entry.name : f.name));
+    showCard(f.id);
+  }
+  function emptyFx(f) {
+    f.keys.forEach((k) => {
+      const c = BY_KEY[k];
+      // the tape's own settings wait at their usual places for next time
+      state.params[k] = c.n !== undefined && !(c.tape && k !== 'vhs') ? c.n : DEFAULTS[k];
+      delete state.auto[k]; delete state.micro[k]; delete K.live[k];
     });
-    rows.forEach((r, k) => { if (!ui.pinned.includes(k)) r.home.append(r.box); });
-    ui.pinned.forEach((k) => { const r = rows.get(k); if (r) $('pinned').append(r.box); });
-    $('pinnedSec').hidden = !ui.pinned.length;
+    delete state.chain[f.id];
+    state.enabled[f.id] = true;
+  }
+  function removeFx(id) {
+    const name = cards.get(id).name.textContent;
+    emptyFx(FX.BY_ID[id]);
+    if (id === 'vhs') emptyFx(FX.BY_ID.ntsc); // it can't run without the tape
+    state.look = null;
+    K.closePops();
+    paintAll();
+    K.changed('Remove ' + name);
+  }
+  K.chain = { add: addFx, remove: removeFx, ids: () => FX.LIST.filter(inChain).map((f) => f.id) };
+  $('clearBtn').onclick = () => {
+    FX.LIST.forEach(emptyFx);
+    state.look = null;
+    K.closePops();
+    paintAll();
+    K.changed('Clear the chain');
+    toast('Chain cleared', { label: 'Undo', run: K.history.undo });
   };
-  function togglePin(k) {
-    ui.pinned = ui.pinned.includes(k) ? ui.pinned.filter((x) => x !== k) : [...ui.pinned, k];
-    K.saveUi();
-    K.layoutModules();
-  }
 
-  // search
-  let searching = false, openBefore = [];
-  $('paramSearch').addEventListener('input', (e) => {
-    const q = e.target.value.trim().toLowerCase();
-    if (q && !searching) openBefore = [...mods.values()].filter((m) => m.d.open);
-    searching = !!q;
-    let total = 0;
-    rows.forEach((r) => {
-      if (r.home === quickRows) return;
-      const hit = !q || r.search.includes(q);
-      r.box.hidden = !hit;
-      if (hit) total++;
+  // ------------------------------------------------------------ the effects browser
+  const browse = [];
+  const plain = (t) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+  let chosen = null;
+  function choose(row) {
+    if (chosen) chosen.setAttribute('aria-selected', 'false');
+    chosen = row;
+    if (row) row.setAttribute('aria-selected', 'true');
+  }
+  FX.CATS.forEach((cat) => {
+    const box = el('section', 'cat-box');
+    box.append(el('h3', 'cat-name', cat));
+    FX.BROWSER.filter((e) => e.cat === cat).forEach((e) => {
+      const b = el('div', 'fx-row');
+      b.tabIndex = 0;
+      b.setAttribute('role', 'option');
+      b.setAttribute('aria-selected', 'false');
+      b.dataset.add = e.id;
+      const plus = iconBtn('i-plus', 'Add ' + e.name, 'fx-plus', () => addFx(e.id));
+      plus.tabIndex = -1;
+      const text = el('span', 'fx-text');
+      text.append(el('span', 'fx-label', e.name), el('small', '', e.hint));
+      b.append(text, el('span', 'fx-dot'), plus);
+      box.append(b);
+      browse.push({ b, e, box, find: plain(e.name + ' ' + e.cat + ' ' + e.hint) });
     });
-    // a match inside a dropdown shows its parent, open
-    rows.forEach((r) => {
-      if (!r.c.of) return;
-      const up = rows.get(r.c.of);
-      if (q && !r.box.hidden) { up.box.hidden = false; subsOf(up).hidden = false; }
-      else if (!q && up.subs) up.subs.hidden = up.more.getAttribute('aria-expanded') !== 'true';
-    });
-    for (const m of mods.values()) {
-      const hits = m.g.controls.some((c) => !rows.get(c.k).box.hidden && !ui.pinned.includes(c.k));
-      m.d.hidden = m.hideByUser || (q && !hits);
-      m.d.open = q ? hits : openBefore.includes(m);
-      m.d.querySelector('.hint').hidden = !!q;
-    }
-    $('masterSec').hidden = !!q && !MASTER.slice(1).some((c) => !rows.get(c.k).box.hidden);
-    $('searchNone').hidden = !q || total > 0;
+    $('fxList').append(box);
   });
+  $('fxList').addEventListener('dblclick', (e) => {
+    const b = e.target.closest('.fx-row');
+    if (b && !e.target.closest('.fx-plus')) addFx(b.dataset.add);
+  });
+  $('fxList').addEventListener('keydown', (e) => {
+    const b = e.target.closest('.fx-row');
+    if (!b || e.target !== b) return;
+    const step = { ArrowDown: 1, ArrowUp: -1 }[e.key];
+    if (e.key === 'Enter') { e.preventDefault(); addFx(b.dataset.add); }
+    else if (step) {
+      e.preventDefault();
+      const seen = browse.filter((x) => !x.b.hidden).map((x) => x.b), next = seen[seen.indexOf(b) + step];
+      if (next) { next.focus(); choose(next); }
+    }
+  });
+  $('fxSearch').addEventListener('input', (e) => {
+    const q = plain(e.target.value);
+    let hits = 0;
+    browse.forEach((x) => { x.b.hidden = !!q && !x.find.includes(q); if (!x.b.hidden) hits++; });
+    [...$('fxList').children].forEach((box) => { box.hidden = ![...box.querySelectorAll('.fx-row')].some((b) => !b.hidden); });
+    $('searchNone').hidden = hits > 0;
+  });
+  $('fxSearch').addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter') return;
+    const q = plain(e.target.value), seen = browse.filter((x) => !x.b.hidden);
+    const best = seen.find((x) => plain(x.e.name).startsWith(q)) || seen[0];
+    if (q && best) addFx(best.e.id);
+  });
+
+  // drag an effect onto the chain, or onto the picture. A gap opens where it will sit.
+  let drag = null;
+  const gap = el('div', 'fx-gap');
+  const over = (x, y) => { const n = document.elementFromPoint(x, y); return !!n && !!n.closest('#rack, .stage'); };
+  function endDrag() {
+    if (!drag) return;
+    if (drag.ghost) drag.ghost.remove();
+    gap.remove();
+    document.body.classList.remove('adding', 'adding-over');
+    drag = null;
+  }
+  $('fxList').addEventListener('pointerdown', (e) => {
+    const b = e.target.closest('.fx-row');
+    if (!b || e.button || e.target.closest('.fx-plus')) return;
+    choose(b);
+    drag = { b, id: b.dataset.add, x: e.clientX, y: e.clientY, p: e.pointerId };
+  });
+  addEventListener('pointermove', (e) => {
+    if (!drag || e.pointerId !== drag.p) return;
+    if (!drag.ghost) {
+      if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 6) return;
+      const entry = FX.BROWSER.find((x) => x.id === drag.id);
+      drag.ghost = el('div', 'fx-ghost', entry.name);
+      document.body.append(drag.ghost);
+      document.body.classList.add('adding');
+      drag.b.setPointerCapture(e.pointerId);
+      const f = FX.BY_ID[drag.id] || FX.LIST.find((x) => x.cat === 'Glitch' && !inChain(x));
+      drag.before = f && !inChain(f) ? cards.get(f.id).d : null;
+    }
+    drag.ghost.style.transform = `translate(${e.clientX}px, ${e.clientY}px) translate(-50%, -50%)`;
+    const on = over(e.clientX, e.clientY);
+    document.body.classList.toggle('adding-over', on);
+    if (on && drag.before) { if (!gap.isConnected) { drag.before.before(gap); gap.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } } else gap.remove();
+  });
+  addEventListener('pointerup', (e) => {
+    if (!drag || e.pointerId !== drag.p) return;
+    const id = drag.ghost && over(e.clientX, e.clientY) ? drag.id : null;
+    endDrag();
+    if (id) addFx(id);
+  });
+  addEventListener('pointercancel', (e) => { if (drag && e.pointerId === drag.p) endDrag(); });
+  addEventListener('keydown', (e) => { if (e.key === 'Escape' && drag && drag.ghost) { e.stopPropagation(); endDrag(); } }, true);
 
   // ------------------------------------------------------------ render settings
   const setQuality = K.segmented($('quality'), ['LO', 'SD', 'HI', '480i', 'FULL'].map((q) => [q, q]), 'SD', (q) => {
@@ -772,8 +945,7 @@
     if (!raw || typeof raw.name !== 'string' || !raw.p || typeof raw.p !== 'object') return null;
     const p = {};
     for (const k in raw.p) if (k in DEFAULTS && Number.isFinite(raw.p[k])) p[k] = raw.p[k];
-    const enabled = {};
-    GROUPS.forEach((g) => { enabled[g.id] = !(raw.enabled && raw.enabled[g.id] === false); });
+    const enabled = FX.enabledOf(raw.enabled);
     const look = { name: raw.name.trim().slice(0, 40) || 'Imported look', p, enabled, auto: keyframed(raw.auto), micro: microsOf(raw.micro) };
     if (Number.isFinite(raw.length) && raw.length > 0) look.length = raw.length;
     return look;
@@ -817,7 +989,8 @@
 
   function applyLook(look) {
     state.params = { ...DEFAULTS, ...look.p };
-    state.enabled = Object.fromEntries(GROUPS.map((g) => [g.id, look.enabled ? look.enabled[g.id] !== false : true]));
+    state.enabled = FX.enabledOf(look.enabled);
+    state.chain = {};
     state.auto = keyframed(look.auto);
     state.micro = microsOf(look.micro);
     if (look.length) state.length = look.length;
@@ -833,6 +1006,7 @@
   K.restoreState = (s) => {
     state.params = { ...DEFAULTS, ...s.params };
     state.enabled = s.enabled;
+    state.chain = { ...s.chain };
     state.auto = keyframed(s.auto);
     state.micro = microsOf(s.micro);
     state.look = s.look;
@@ -921,19 +1095,19 @@
     p.tint = 0;
     applyLook({ name: null, p });
   };
-  $('resetBtn').onclick = () => applyLook({ name: null, p: {} });
 
   // ------------------------------------------------------------ this browser's session
   function persist() {
     clearTimeout(persist.t);
     persist.t = setTimeout(() => store('atlas.session.v3', {
-      params: state.params, enabled: state.enabled, look: state.look, auto: state.auto, micro: state.micro, length: state.length,
+      params: state.params, enabled: state.enabled, chain: state.chain, look: state.look, auto: state.auto, micro: state.micro, length: state.length,
     }), 300);
   }
   const saved = store('atlas.session.v3');
   if (saved && saved.params) {
     state.params = { ...DEFAULTS, ...saved.params };
-    Object.assign(state.enabled, saved.enabled || {});
+    state.enabled = FX.enabledOf(saved.enabled);
+    state.chain = { ...saved.chain };
     state.auto = keyframed(saved.auto);
     state.micro = microsOf(saved.micro);
     state.look = saved.look || null;
@@ -951,10 +1125,7 @@
   const savedRatio = store('atlas.ratio');
   if (savedRatio) K.setRatio(savedRatio, store('atlas.fit') || 'fill');
   K.paintRatio();
-  const pane = store('atlas.pane') === 'adjust' ? 'adjust' : 'looks';
-  setPane(pane);
-  showPane(pane);
-  K.layoutModules();
+  buildTabs();
   paintAll();
   recoverLooks();
   K.history.reset();

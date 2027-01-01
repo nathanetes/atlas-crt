@@ -1,0 +1,80 @@
+/* The finish: which metal each part is made of. Atlas, Kodec and Dead Air share this file and finish.js.
+   A part wears data-metal (its plate), data-dial (its dials and slider handles) and data-key (its buttons
+   and switches); .lit is added on a light metal, so its type turns dark. */
+[data-metal="titanium"] { --plate: linear-gradient(178deg, #e2d8c9, #cfc3b2 18%, #c3b6a3 62%, #b5a793); --plate-flat: #c6b9a6; }
+[data-metal="silver"] { --plate: linear-gradient(178deg, #eeeff0, #dadcde 18%, #c9ccd0 62%, #b6babf); --plate-flat: #cfd2d5; }
+[data-metal="white"] { --plate: linear-gradient(178deg, #fbfaf8, #f0eeea 18%, #e6e3de 62%, #d8d4ce); --plate-flat: #e9e6e1; }
+[data-metal="black"] { --plate: linear-gradient(178deg, #333437, #28292b 22%, #212224 60%, #1c1d1f); --plate-flat: #26272a; }
+[data-metal="graphite"] { --plate: linear-gradient(178deg, #5d6065, #4e5155 22%, #44474b 60%, #3a3d41); --plate-flat: #4a4d51; }
+[data-metal="burnt"] { --plate: linear-gradient(104deg, #93694a, #7d584c 26%, #614c5c 54%, #465069 80%, #3c5366); --plate-flat: #644e57; }
+[data-metal] { --plate-rim: inset 0 1px 0 rgba(255, 255, 255, 0.2), inset 0 0 0 1px rgba(255, 255, 255, 0.05), 0 1px 2px #000; --grit: 0.3; }
+[data-metal="graphite"], [data-metal="burnt"] { --plate-rim: inset 0 1px 0 rgba(255, 255, 255, 0.36), inset 0 0 0 1px rgba(255, 255, 255, 0.07), inset 0 -1px 0 rgba(0, 0, 0, 0.3), 0 1px 2px #000; }
+[data-metal].lit { --plate-rim: inset 0 1px 0 rgba(255, 255, 255, 0.85), inset 0 0 0 1px rgba(255, 255, 255, 0.16), inset 0 -1px 0 rgba(70, 52, 30, 0.35), 0 1px 2px #000; --grit: 0.36; }
+[data-metal="white"].lit { --grit: 0.2; }
+
+/* --key: what's picked, and the titles. --main: the main button, and a switch that's on. */
+:root { --key: linear-gradient(180deg, #55565a, #434447); --on-key: #f4f3f1; --main: linear-gradient(180deg, #ece0cd, #cdbca3); --on-main: #1c1712; }
+[data-key="titanium"] { --key: linear-gradient(180deg, #ece0cd, #cdbca3); --on-key: #1c1712; }
+[data-key="silver"] { --key: linear-gradient(180deg, #f4f5f6, #c6c9cd); --on-key: #17181a; }
+[data-key="black"] { --key: linear-gradient(180deg, #3a3632, #26231f); --on-key: #f6f0e6; }
+[data-key="graphite"] { --key: linear-gradient(180deg, #66686c, #4b4d51); --on-key: #ffffff; }
+[data-key="burnt"] { --key: linear-gradient(104deg, #b07d50, #8f6259 42%, #6a5670 72%, #50607f); --on-key: #ffffff; }
+[data-key] { --main: var(--key); --on-main: var(--on-key); }
+
+/* dials: an edge, a satin face and a line. Slider handles follow. */
+:root, [data-dial="titanium"] { --cap-edge: linear-gradient(180deg, #fffaf1, #c9bba6 45%, #8d7f6c); --cap-line: #29231c; --cap-lit: 0.5; --grip: linear-gradient(180deg, #f6efe4, #bfb09a);
+  --cap-face: conic-gradient(from 0deg, #e5dac9, #c3b5a1 14%, #d8ccba 25%, #bbad98 38%, #cfc2af 50%, #bbad98 62%, #d8ccba 75%, #c3b5a1 86%, #e5dac9); --cap-side: #a39580; --cap-dark: #75695a; }
+[data-dial="silver"] { --cap-edge: linear-gradient(180deg, #ffffff, #c3c7cb 45%, #7f848a); --cap-line: #1b1c1e; --cap-lit: 0.55; --grip: linear-gradient(180deg, #ffffff, #b9bdc2);
+  --cap-face: conic-gradient(from 0deg, #eff0f2, #bfc3c7 14%, #dfe1e4 25%, #b4b8bd 38%, #d3d6d9 50%, #b4b8bd 62%, #dfe1e4 75%, #bfc3c7 86%, #eff0f2); --cap-side: #a2a6ab; --cap-dark: #6c7177; }
+[data-dial="black"] { --cap-edge: linear-gradient(180deg, #8b8781, #35322e 45%, #171513); --cap-line: #efe4d2; --cap-lit: 0.2; --grip: linear-gradient(180deg, #6a6763, #2b2926);
+  --cap-face: conic-gradient(from 0deg, #4a4744, #2b2927 14%, #3d3a37 25%, #262422 38%, #35322f 50%, #262422 62%, #3d3a37 75%, #2b2927 86%, #4a4744); --cap-side: #3b3835; --cap-dark: #131211; }
+[data-dial="burnt"] { --cap-edge: linear-gradient(180deg, #e8c39a, #8c6560 45%, #414c68); --cap-line: #fff3e2; --cap-lit: 0.3; --grip: linear-gradient(150deg, #d9a877, #8c6468 55%, #53648a);
+  --cap-face: conic-gradient(from 300deg, #b98557, #96665a 20%, #6f5871 42%, #55658a 58%, #6f5871 74%, #96665a 88%, #b98557); --cap-side: #8a6560; --cap-dark: #3e3a4c; }
+[data-dial="white"] { --cap-edge: linear-gradient(180deg, #ffffff, #e4e0da 45%, #a9a49c); --cap-line: #26221d; --cap-lit: 0.6; --grip: linear-gradient(180deg, #ffffff, #dcd8d1);
+  --cap-face: linear-gradient(180deg, #f6f4f0, #e6e2dc); --cap-side: #cbc6be; --cap-dark: #8f8a82; }
+/* a ridged edge: the same colors, turned with teeth you can grip */
+[data-edge="ridged"] .knob-cap { background: repeating-conic-gradient(var(--cap-side) 0 5deg, var(--cap-dark) 5deg 10deg); }
+[data-edge="ridged"] .knob-cap::before { inset: 11%; box-shadow: 0 0 0 1px var(--cap-dark), 0 1px 3px rgba(0, 0, 0, 0.5); }
+[data-edge="ridged"] .knob-cap::after { top: 15%; height: 23%; transform-origin: 50% 152%; }
+
+.knob[data-edge="smooth"] > .knob-cap { background: var(--cap-edge); }
+.knob[data-edge="smooth"] > .knob-cap::before { inset: 4.5%; box-shadow: none; }
+.knob[data-edge="smooth"] > .knob-cap::after { top: 9%; height: 27%; }
+
+/* ---------------------------------------------------------------- the tray, open only while you change the metal */
+.fin-btn[aria-pressed="true"] { background: var(--key); color: var(--on-key); }
+.fin-tray {
+  position: fixed; z-index: 60; box-sizing: border-box; display: grid; gap: 14px; padding: 15px 18px 18px; border-radius: 24px; color: #f4f3f1; text-align: left;
+  background: linear-gradient(178deg, #37383b, #26272a 40%, #1e1f21); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24), inset 0 0 0 1px rgba(255, 255, 255, 0.06), 0 26px 60px rgba(0, 0, 0, 0.65), 0 3px 10px rgba(0, 0, 0, 0.5);
+  font: 400 11px/1.4 var(--font, "Space Mono", monospace); text-transform: uppercase; letter-spacing: -0.02em; max-height: calc(100dvh - 90px); overflow-y: auto; animation: fin-in 0.28s cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+.fin-tray[hidden] { display: none; }
+@keyframes fin-in { from { opacity: 0; transform: translateY(14px) scale(0.985); } }
+.fin-head { display: flex; align-items: center; gap: 8px; cursor: move; touch-action: none; }
+.fin-head b { flex: 1; font-size: 14px; font-weight: 700; }
+.fin-head button, .fin-go { border: 0; height: 30px; padding: 0 13px; border-radius: 15px; background: rgba(255, 255, 255, 0.11); color: #f4f3f1; font: inherit; text-transform: inherit; letter-spacing: inherit; cursor: pointer; }
+.fin-head button:hover { background: rgba(255, 255, 255, 0.19); }
+.fin-head button:disabled { opacity: 0.35; cursor: default; }
+.fin-head .fin-done { background: linear-gradient(180deg, #ece0cd, #cdbca3); color: #1c1712; font-weight: 700; }
+.fin-tip { margin: -6px 0 0; color: #b4b3b1; min-height: 1.4em; }
+.fin-tip b { color: #ecdfca; font-weight: 700; }
+.fin-row { display: grid; gap: 7px; }
+.fin-row h3 { margin: 0; font: inherit; font-weight: 700; }
+.fin-set { display: grid; grid-template-columns: repeat(var(--n, 6), minmax(0, 1fr)); gap: 8px; }
+.fin-chip { display: grid; justify-items: center; align-content: start; gap: 6px; padding: 6px 2px 5px; border: 0; border-radius: 14px; background: none; color: #c9c7c4; font: inherit; font-size: 10px; line-height: 1.15; text-transform: inherit; letter-spacing: -0.04em; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
+.fin-chip:hover { background: rgba(255, 255, 255, 0.07); color: #fff; }
+.fin-chip[aria-pressed="true"] { background: rgba(236, 224, 205, 0.16); box-shadow: inset 0 0 0 1.5px #ecdfca; color: #fff; }
+.fin-chip:focus-visible, .fin-head button:focus-visible { outline: 2px solid #ecdfca; outline-offset: 2px; }
+.fin-plate { position: relative; isolation: isolate; display: block; width: 100%; height: 36px; border-radius: 12px; background: var(--plate); box-shadow: var(--plate-rim); }
+.fin-plate::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: var(--grain) 0 0 / 100px; opacity: var(--grit); }
+.fin-pill { display: block; width: calc(100% - 10px); height: 24px; margin: 3px 0; border-radius: 12px; background: var(--key); box-shadow: inset 0 0.5px 0 rgba(255, 255, 255, 0.55), 0 2px 4px rgba(0, 0, 0, 0.45); }
+.fin-dial { display: block; margin: 0 auto; position: relative; --size: 44px; --v: 0.66; --z: 0; width: 44px; height: 44px; pointer-events: none; }
+.fin-dial .knob-cap { inset: 4%; }
+.fin-grip { display: block; width: 30px; height: 30px; margin: 3px auto; border-radius: 50%; background: var(--grip); box-shadow: inset 0 0.5px 0 #fff, 0 0 0 0.5px rgba(0, 0, 0, 0.4), 0 3px 6px rgba(0, 0, 0, 0.5); }
+.fin-ghost { position: fixed; left: 0; top: 0; z-index: 99; width: 62px; margin: -31px 0 0 -31px; pointer-events: none; filter: drop-shadow(0 12px 16px rgba(0, 0, 0, 0.55)); }
+.fin-ghost .fin-plate { height: 46px; } .fin-ghost .fin-dial { margin: 0 auto; }
+body.fin-on [data-part] { outline: 1.5px dashed rgba(236, 223, 202, 0.42); outline-offset: 3px; }
+body.fin-on [data-part].fin-hit { outline: 2.5px solid #f1e4d0; }
+body.fin-drag, body.fin-drag * { cursor: grabbing !important; }
+body.fin-held [data-part], body.fin-held [data-part] * { cursor: copy !important; }
+@media (max-width: 900px) { .fin-tray { padding: 13px 14px 16px; gap: 11px; } .fin-set { gap: 4px; } .fin-plate { height: 30px; } .fin-dial { --size: 36px; width: 36px; height: 36px; } }

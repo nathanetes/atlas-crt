@@ -62,7 +62,8 @@
 
   const state = (K.state = {
     params: { ...DEFAULTS },
-    enabled: Object.fromEntries(GROUPS.map((g) => [g.id, true])),
+    enabled: window.AtlasFx.enabledOf(null), // effect -> false when it's switched off in the chain
+    chain: {}, // effects that stay in the chain even while they do nothing
     look: null,
     quality: 'SD',
     out: '1080',
@@ -160,8 +161,8 @@
 
   // how this person has arranged the interface
   K.ui = Object.assign({
-    theme: 'dark', accent: '', textSize: 1, rackSide: 'right', rackW: 372, tlPos: 'bottom', tlH: 290,
-    modOrder: [], modHidden: [], pinned: [], snap: 'frame', laneH: {}, laneSize: 'm',
+    theme: 'dark', accent: '', textSize: 1, rackSide: 'right', rackW: 356, browserW: 244, tlPos: 'bottom', tlH: 236,
+    snap: 'frame', laneH: {}, laneSize: 'm',
   }, store('atlas.ui') || {});
   K.saveUi = () => store('atlas.ui', K.ui);
 
@@ -202,11 +203,9 @@
       }
     }
     const dirt = 1 - p.clean;
-    for (const g of GROUPS) {
-      for (const c of g.controls) {
-        if (!state.enabled[g.id] && c.n !== undefined) p[c.k] = c.n;
-        else if (c.dirt) p[c.k] *= dirt;
-      }
+    for (const g of GROUPS) for (const c of g.controls) if (c.dirt) p[c.k] *= dirt;
+    for (const f of window.AtlasFx.LIST) {
+      if (state.enabled[f.id] === false) for (const k of f.keys) if (BY_KEY[k].n !== undefined) p[k] = BY_KEY[k].n;
     }
     delete p.clean;
     return p;
