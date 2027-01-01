@@ -1,5 +1,12 @@
 # Changelog
 
+## v3.2.4-beta
+
+### Fixed
+
+- **ProRes clips left a dead picture.** Some browsers open a clip they can't decode as if all were well, so Atlas went blank without a word. It now checks that there's really a picture before switching to the clip. If there isn't, it says so, names ProRes when that's the reason, and keeps what you had open.
+- **The last file you pick is the one that opens,** even if an earlier one takes longer to load.
+
 ## v3.2.3-beta
 
 ### Fixed

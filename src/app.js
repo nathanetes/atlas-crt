@@ -43,6 +43,7 @@
     losses = [...losses.filter((t) => now - t < 60000), now];
     held = losses.length > 2;
     notice.done();
+    clipNotice = false; // this one matters more
     notice.say('Your graphics stopped', 'Waiting for the browser to start them again. Your look is safe.');
     clearTimeout(engine.onlost.t);
     engine.onlost.t = setTimeout(() => {
@@ -259,6 +260,7 @@
   }
 
   function useSource(kind, el, w, h, name) {
+    if (clipNotice) { clipNotice = false; window.AtlasBoot.hide(); }
     Object.assign(src, { kind, el, w, h, name });
     engine.setSource(el, w, h, kind !== 'image');
     applyOutput();
@@ -274,9 +276,11 @@
   }
 
   function loadImage(file) {
+    const turn = ++opening;
     const url = URL.createObjectURL(file);
     const img = new Image();
     img.onload = () => {
+      if (turn !== opening) { URL.revokeObjectURL(url); return; }
       releaseSource();
       src.url = url;
       let el = img, w = img.naturalWidth, h = img.naturalHeight;
@@ -294,11 +298,91 @@
     img.src = url;
   }
 
+  // The picture's codec, read from an MP4 or MOV file's own index: 'avc1', 'apcn'... or '' if it isn't there.
+  async function codecOf(file) {
+    const view = async (at, n) => new DataView(await file.slice(at, at + n).arrayBuffer());
+    const word = (d, at) => String.fromCharCode(...[0, 1, 2, 3].map((i) => d.getUint8(at + i)));
+    // the boxes inside from..to, as [name, where its contents start, where it ends]
+    const boxes = (d, from, to) => {
+      const out = [];
+      for (let at = from; at + 8 <= to;) {
+        const n = d.getUint32(at) || to - at;
+        if (n < 8) break;
+        out.push([word(d, at + 4), at + 8, Math.min(to, at + n)]);
+        at += n;
+      }
+      return out;
+    };
+    const inside = (d, box, name) => box && boxes(d, box[1], box[2]).find((b) => b[0] === name);
+    try {
+      for (let at = 0; at + 8 <= file.size;) {
+        const head = await view(at, 16);
+        let n = head.getUint32(0);
+        if (n === 1) n = Number(head.getBigUint64(8)); // a long file's footage has a 64-bit size
+        else if (n === 0) n = file.size - at;
+        if (n < 8) return '';
+        if (word(head, 4) !== 'moov') { at += n; continue; }
+        const d = await view(at, Math.min(n, 64 << 20));
+        for (const trak of boxes(d, 8, d.byteLength).filter((b) => b[0] === 'trak')) {
+          const mdia = inside(d, trak, 'mdia'), hdlr = inside(d, mdia, 'hdlr');
+          if (!hdlr || word(d, hdlr[1] + 8) !== 'vide') continue;
+          const stsd = inside(d, inside(d, inside(d, mdia, 'minf'), 'stbl'), 'stsd');
+          return stsd ? word(d, stsd[1] + 12) : '';
+        }
+        return '';
+      }
+    } catch (e) { /* not a file we can read; the browser will say if it can play it */ }
+    return '';
+  }
+  const WEB_CODECS = /^(avc[1-4]|hvc1|hev1|dvh1|dvhe|av01|vp0[89]|mp4v|jpeg|mjp[ab])$/;
+  const isProRes = (codec) => /^(apc[hnso]|ap4[hx]|aprn|aprh)$/.test(codec);
+
+  // Some browsers open a clip they can't decode as if all were well: the sound plays, the length is
+  // right, and there's never a picture. Drawing it is the only way to tell.
+  function hasPicture(v) {
+    const c = document.createElement('canvas');
+    c.width = c.height = 16;
+    const g = c.getContext('2d', { willReadFrequently: true });
+    try {
+      g.drawImage(v, 0, 0, 16, 16);
+      return g.getImageData(0, 0, 16, 16).data.some((x, i) => i % 4 === 3 && x > 0);
+    } catch (e) { return false; }
+  }
+
+  let clipNotice = false; // a notice about a clip is up
+  function refuseClip(name, codec) {
+    clipNotice = true;
+    window.AtlasBoot.say(
+      isProRes(codec) ? 'This clip is ProRes' : 'This clip won’t play here',
+      '“' + name + '” is ' + (isProRes(codec) ? 'in ProRes, a format' : 'in a format') + ' this browser can’t show, so your last picture is still here. ' +
+        'Export it again as H.264, then open that one. In Final Cut, that’s in Share, Export File, Settings.',
+      { label: 'OK', run: () => { clipNotice = false; window.AtlasBoot.hide(); } });
+  }
+
+  let opening = 0; // only the last file picked gets to open
   function loadVideo(file) {
+    const turn = ++opening;
     const url = URL.createObjectURL(file);
     const v = document.createElement('video');
+    const codec = codecOf(file);
     v.playsInline = true; v.loop = true; v.preload = 'auto';
-    v.onloadedmetadata = () => {
+    let settled = false;
+    const close = () => {
+      settled = true;
+      v.onerror = null;
+      v.removeAttribute('src'); v.load();
+      URL.revokeObjectURL(url);
+    };
+    const refuse = async () => {
+      if (settled) return;
+      close();
+      const c = await codec;
+      if (turn === opening) refuseClip(file.name, c);
+    };
+    const open = () => {
+      if (settled) return;
+      if (turn !== opening || K.recording) { close(); return; }
+      settled = true;
       releaseSource();
       src.url = url;
       src.file = file;
@@ -306,9 +390,23 @@
       useSource('video', v, v.videoWidth, v.videoHeight, baseName(file.name));
       v.play().catch(() => { state.playing = false; syncTransport(); });
     };
+    v.onloadedmetadata = async () => {
+      if (!v.videoWidth || !v.videoHeight) { refuse(); return; }
+      const c = await codec;
+      // the formats every browser knows open straight away, and report their own errors
+      if (!c || WEB_CODECS.test(c)) { open(); return; }
+      const began = performance.now();
+      const look = () => {
+        if (settled) return;
+        if (v.readyState >= 2 && hasPicture(v)) open();
+        else if (performance.now() - began > 2500) refuse();
+        else setTimeout(look, 100);
+      };
+      look();
+    };
     v.onerror = () => {
-      URL.revokeObjectURL(url);
-      toast('This browser cannot decode that video. Try an MP4 (H.264) or WebM file.');
+      if (!settled) { refuse(); return; }
+      if (src.el === v) toast('This clip stopped playing partway. Try opening it again.');
     };
     v.src = url;
   }

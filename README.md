@@ -239,7 +239,7 @@ rustup target add wasm32-unknown-unknown
 
 ## Browser support
 
-Atlas CRT needs WebGL2, which current Chrome, Edge, Safari and Firefox all support. It opens any video format the browser can decode: H.264 MP4 and WebM everywhere, and HEVC `.mov` in Safari and in Chrome on macOS.
+Atlas CRT needs WebGL2, which current Chrome, Edge, Safari and Firefox all support. It opens any video format the browser can decode: H.264 MP4 and WebM everywhere, and HEVC `.mov` in Safari and in Chrome on macOS. Most browsers can't show ProRes: export those clips as H.264 first.
 
 The interface shares its design with [covrt](https://covrt.nathanetes.com) and [cobalt](https://cobalt.nathanetes.com). The Terminal theme uses the Nathan Etes Terminal design system and the [VT323](https://fonts.google.com/specimen/VT323) typeface from Google Fonts.
 
