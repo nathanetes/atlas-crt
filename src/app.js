@@ -532,8 +532,16 @@
   }
   K.redraw = () => { idleKey = ''; };
 
+  // The preview draws at most 60 times a second. On a faster screen, such as a 120 Hz MacBook Pro's,
+  // drawing every refresh doubles the heat. STEP is a hair under a 60th so a 60 Hz screen never misses
+  // one, and a late frame isn't made up for by rushing the next. Exports are never held back.
+  const STEP = 16.1, EARLY = 4;
+  let due = 0;
+
   function tick(now) {
     requestAnimationFrame(tick);
+    if (!K.recording && now < due - 1) return;
+    due = Math.max(Math.min(due, now + 1) + STEP, now + STEP - EARLY); // min: a recording doesn't wait, so it can't push the next one away
     const dt = Math.min(0.1, (now - last) / 1000);
     last = now;
     if (!src.el) return;
