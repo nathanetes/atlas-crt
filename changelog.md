@@ -1,5 +1,11 @@
 # Changelog
 
+## v3.3.1-beta
+
+### Changed
+
+- **Cooler while playing.** The preview now draws at most 60 times a second. On a 120 Hz screen, like a MacBook Pro's, that halves the work for the graphics card. There, moving grain looks a little calmer and phosphor trails last a little longer, closer to what an export looks like. Speed, timing and exports are unchanged.
+
 ## v3.3.0-beta
 
 ### Added
