@@ -17,11 +17,7 @@
     K.emit('layout');
   };
 
-  // ------------------------------------------------------------ the two quick buttons
-  const looksDark = () => (ui.theme === 'system' ? matchMedia('(prefers-color-scheme: dark)').matches : ui.theme !== 'light');
-  $('themeBtn').onclick = () => { ui.theme = looksDark() ? 'light' : 'dark'; K.applyLayout(); };
-  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { if (ui.theme === 'system') K.emit('theme'); });
-
+  // ------------------------------------------------------------ the tools menu
   const tools = $('toolsPop'), toolsBtn = $('toolsBtn');
   toolsBtn.onclick = () => {
     const open = tools.hidden;
@@ -111,6 +107,7 @@
     dataRow.append(exportBtn, importBtn);
     body.replaceChildren(
       group('Appearance',
+        row('Look', seg([['metal', 'Metal'], ['light', 'Light'], ['dark', 'Dark']], ui.look, (v) => { ui.look = v; K.applyLayout(); })),
         row('Text size', seg([[0.92, 'Small'], [1, 'Medium'], [1.12, 'Large']], ui.textSize, (v) => { ui.textSize = v; K.applyLayout(); }))),
       group('Layout',
         row('Signal chain', seg([['left', 'Left'], ['right', 'Right']], ui.rackSide, (v) => { ui.rackSide = v; K.applyLayout(); })),

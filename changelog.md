@@ -1,5 +1,19 @@
 # Changelog
 
+## v3.3.3-beta
+
+### Added
+
+- **Light and Dark.** Settings has a Look row with Metal, Light and Dark. Atlas remembers your pick.
+
+### Changed
+
+- **Settings is easier to find.** Its button in the top bar says Settings now.
+
+### Removed
+
+- **The Metal button.** Atlas keeps the metal it came with.
+
 ## v3.3.2-beta
 
 ### Fixed

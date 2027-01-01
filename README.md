@@ -92,11 +92,7 @@ Undo and redo are in the top bar. The clock button next to them lists everything
 
 ### Settings
 
-The sliders button opens Settings: text size, the signal chain on either side, and the timeline on top, on the bottom or hidden. Drag the gaps between panels to resize them.
-
-### Metal
-
-**Metal** in the top bar opens a tray of metals, dials and buttons. Drag one onto the top bar, a panel or the big dial to change what it's made of, or double-click it to use it everywhere. Undo steps back, and Reset returns to the finish Atlas comes with. Your finish is kept in your browser.
+**Settings** in the top bar has three looks, Metal, Light and Dark. It also has text size, the signal chain on either side, and the timeline on top, on the bottom or hidden. Drag the gaps between panels to resize them.
 
 ### VHS tape
 
@@ -193,9 +189,8 @@ Masks finer than a screen pixel are drawn as their average in the fitted preview
 index.html            page markup
 src/styles.css        the interface's layout and parts
 src/metal.css         the satin metal look on top of it: panels, dials, type
-src/finish.css        what each metal, dial and button looks like, and the Metal tray
-src/finish.js         the Metal tray: dragging a finish onto a part
-src/finish-parts.js   which parts can change, and the finish each one starts with
+src/finish.css        what each metal, dial and button looks like
+src/plain.css         Light and Dark
 src/boot.js           start-up: checks the graphics, loads the files below, shows the notices
 src/gpu-check.js      the worker that does the checking, so a stuck GPU can't freeze the page
 src/shaders.js        GLSL for the datamosh, signal, composite and blur passes
@@ -211,7 +206,7 @@ src/app.js            the timeline clock, media loading, render loop, transport
 src/history.js        undo, redo and the history list
 src/rack.js           the effects browser, the signal chain, the dials, the automation popover, saved looks
 src/timeline.js       the automation lanes and the velocity curve editor
-src/settings.js       text size and layout
+src/settings.js       looks, text size and layout
 src/export.js         PNG stills, real-time recording and frame-by-frame Pro rendering
 src/mp4.js            writes the MP4 file for Pro export
 mac/                  the Mac app: a window around the files above, plus opening ProRes clips

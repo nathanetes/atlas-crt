@@ -161,7 +161,7 @@
 
   // how this person has arranged the interface
   K.ui = Object.assign({
-    theme: 'dark', accent: '', textSize: 1, rackSide: 'right', rackW: 356, browserW: 244, tlPos: 'bottom', tlH: 236,
+    look: 'metal', textSize: 1, rackSide: 'right', rackW: 356, browserW: 244, tlPos: 'bottom', tlH: 236,
     snap: 'frame', laneH: {}, laneSize: 'm',
   }, store('atlas.ui') || {});
   K.saveUi = () => store('atlas.ui', K.ui);
