@@ -358,9 +358,34 @@
       { label: 'OK', run: () => { clipNotice = false; window.AtlasBoot.hide(); } });
   }
 
+  // The Mac app (mac/) can have macOS make a copy of a ProRes clip that plays here. Gives back the copy,
+  // or null if there isn't one. Everywhere else AtlasMac doesn't exist and this is never reached.
+  async function macCopy(file, wanted) {
+    clipNotice = true;
+    window.AtlasBoot.say('Opening your ProRes clip', 'Your Mac is making a copy of “' + file.name + '” that Atlas can play. A long clip takes a while. Your original isn’t touched.',
+      { label: 'Cancel', run: () => { opening++; window.AtlasMac.stopProres(); clipNotice = false; window.AtlasBoot.hide(); } });
+    try {
+      const at = await window.AtlasMac.prores(file);
+      if (!at || !wanted()) return null;
+      const copy = new File([await (await fetch(at)).blob()], file.name, { type: 'video/mp4' });
+      if (wanted()) { clipNotice = false; window.AtlasBoot.hide(); }
+      return copy;
+    } catch (e) { return null; }
+  }
+
   let opening = 0; // only the last file picked gets to open
-  function loadVideo(file) {
+  async function loadVideo(file) {
     const turn = ++opening;
+    if (window.AtlasMac) {
+      const codec = await codecOf(file);
+      if (isProRes(codec)) {
+        const copy = await macCopy(file, () => turn === opening);
+        if (turn !== opening) return;
+        if (!copy) { refuseClip(file.name, codec); return; }
+        file = copy;
+      }
+      if (turn !== opening) return;
+    }
     const url = URL.createObjectURL(file);
     const v = document.createElement('video');
     const codec = codecOf(file);

@@ -1,5 +1,12 @@
 # Changelog
 
+## Mac app, first version
+
+### Added
+
+- **Atlas as a Mac app,** made from the website's own files (`mac/`). The website itself works as before.
+- **ProRes clips open in the Mac app.** macOS makes a copy Atlas can play, and the original isn't touched.
+
 ## v3.3.0-beta
 
 ### Added

@@ -1,0 +1,17 @@
+{
+  "name": "atlas-crt",
+  "productName": "Atlas",
+  "version": "3.3.0",
+  "private": true,
+  "description": "Atlas CRT as a Mac app",
+  "author": "Nathan Etes",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "make": "node make.mjs"
+  },
+  "devDependencies": {
+    "@electron/packager": "20.3.1",
+    "electron": "45.8.3"
+  }
+}
