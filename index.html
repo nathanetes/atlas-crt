@@ -13,8 +13,9 @@
 <link rel="icon" href="media/favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=VT323&display=swap">
-<link rel="stylesheet" href="src/styles.css">
+<!-- loaded on the side, so a slow font server can't hold up the page -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=VT323&display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="src/styles.css?v=3.2.3">
 <script>
   // the saved appearance, before anything paints (Settings changes it later)
   (function () {
@@ -122,6 +123,7 @@
       <div class="viewport" id="viewport">
         <canvas id="out" aria-label="Processed preview"></canvas>
         <div class="split" id="split" hidden></div>
+        <div class="notice" id="notice" role="status" hidden></div>
         <div class="rec" id="rec" hidden>
           <div class="rec-head">
             <span class="rec-title"><span class="rec-dot" id="recDot"></span><span id="recTitle">Recording</span></span>
@@ -339,19 +341,6 @@
   <symbol id="i-external" viewBox="0 0 24 24"><path d="M8 16 17 7M9.500 7H17v7.5"/></symbol>
 </svg>
 
-<script src="src/shaders.js"></script>
-<script src="src/screen-shader.js"></script>
-<script src="src/glitch-shader.js"></script>
-<script src="src/vhs.js"></script>
-<script src="src/engine.js"></script>
-<script src="src/params.js"></script>
-<script src="src/automation.js"></script>
-<script src="src/app.js"></script>
-<script src="src/history.js"></script>
-<script src="src/rack.js"></script>
-<script src="src/timeline.js"></script>
-<script src="src/settings.js"></script>
-<script src="src/mp4.js"></script>
-<script src="src/export.js"></script>
+<script src="src/boot.js?v=3.2.3"></script>
 </body>
 </html>

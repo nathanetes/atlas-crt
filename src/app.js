@@ -12,15 +12,51 @@
   try {
     engine = new window.AtlasEngine(canvas);
   } catch (err) {
-    $('app').innerHTML = '<div class="fatal"><h2>Atlas CRT needs WebGL2</h2><p>' +
-      'This browser could not start the GPU renderer. Open the page in a current Chrome, Edge, Safari or Firefox.</p>' +
-      '<p class="fineprint"></p></div>';
-    $('app').querySelector('p:last-child').textContent = String(err.message || err).slice(0, 400);
+    // the browser knows WebGL2 but won't start it: usually the GPU crashed earlier and it's been shut off
+    const off = 'WebGL2RenderingContext' in window;
+    $('app').innerHTML = '<div class="fatal"><h2></h2><p></p><p class="fineprint"></p></div>';
+    const [head, body, detail] = $('app').querySelectorAll('.fatal > *');
+    head.textContent = off ? 'Your browser’s graphics are off' : 'Atlas CRT needs WebGL2';
+    body.textContent = off
+      ? 'Atlas draws with the graphics card, and this browser isn’t letting it. ' + window.AtlasBoot.QUIT
+      : 'This browser could not start the GPU renderer. Open the page in a current Chrome, Edge, Safari or Firefox.';
+    detail.textContent = String(err.message || err).slice(0, 400);
+    window.AtlasBoot.done();
     return;
   }
   K.engine = engine;
   engine.tape.onfail = () => toast('The VHS tape stage could not start in this browser.');
   engine.onraster = () => updateBadge();
+  const notice = window.AtlasBoot;
+  engine.onfail = (err) => {
+    notice.done();
+    notice.say('Atlas couldn’t start its effects', 'This browser’s graphics turned one down. Try updating the browser, or open Atlas in another one. (' +
+      String(err.message || err).slice(0, 160) + ')', { label: 'Reload Atlas', run: () => location.reload() });
+  };
+
+  // The browser can take the GPU away: another app used it up, the driver crashed, or the Mac switched
+  // cards. It usually gives it back within a second and the engine rebuilds itself. If that keeps
+  // happening, or it never comes back, say so instead of leaving a dead picture.
+  let losses = [], held = false;
+  engine.onlost = () => {
+    const now = performance.now();
+    losses = [...losses.filter((t) => now - t < 60000), now];
+    held = losses.length > 2;
+    notice.done();
+    notice.say('Your graphics stopped', 'Waiting for the browser to start them again. Your look is safe.');
+    clearTimeout(engine.onlost.t);
+    engine.onlost.t = setTimeout(() => {
+      notice.say('Your graphics are still off', notice.QUIT + ' Your look is saved.', { label: 'Reload Atlas', run: () => location.reload() });
+    }, 8000);
+    K.emit('gpulost');
+  };
+  engine.onrestored = () => {
+    clearTimeout(engine.onlost.t);
+    K.redraw();
+    if (!held) { notice.hide(); return; }
+    notice.say('Your graphics keep stopping', 'This may be more than they can do right now. Close other graphics apps, or pick a smaller Output under Render, then try again.',
+      { label: 'Try Again', run: () => { held = false; losses = []; notice.hide(); K.redraw(); } });
+  };
   engine.colorKeys = Object.values(BY_KEY).filter((c) => c.color).map((c) => c.k);
 
   const state = (K.state = {
@@ -379,6 +415,8 @@
     const dt = Math.min(0.1, (now - last) / 1000);
     last = now;
     if (!src.el) return;
+    engine.warm();
+    if (held) return; // the GPU keeps stopping: nothing runs until Try Again
     if (K.offline) return; // an export is rendering frame by frame, at its own pace
     const running = state.playing || K.recording;
     if (running) {
@@ -391,8 +429,8 @@
     const key = running ? '' : idleSignature(params, split);
     if (running || key !== idleKey) { idleKey = key; settle = SETTLE_FRAMES; }
     if (settle > 0) {
-      settle--;
-      engine.render(params, clock, frame, { uSplit: split, uTl: K.timeNow() });
+      // nothing's drawn while a program is still being built, so those frames don't count
+      if (engine.render(params, clock, frame, { uSplit: split, uTl: K.timeNow() })) { settle--; notice.done(); }
     }
     K.hooks.forEach((fn) => fn(now));
     updateTime();

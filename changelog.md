@@ -1,5 +1,18 @@
 # Changelog
 
+## v3.2.3-beta
+
+### Fixed
+
+- **Frozen on the opening screen.** Atlas used to ask the graphics card to build every effect before the page could do anything else, so if the browser's graphics were stuck or slow, the page froze behind the intro with no explanation. It now checks the graphics from the side first, builds the effects in the background, and stays responsive throughout.
+- **A dead picture after the graphics reset.** If the browser takes the graphics card away (another app used it up, or the driver crashed), Atlas now says so, rebuilds itself when it comes back, and keeps your look. An export that was running stops with a message instead of carrying on with black frames.
+- **A slow font server could hold up the whole page.** The Terminal font now loads on the side.
+
+### Changed
+
+- **Plain messages** when the graphics are slow, stuck, switched off or keep stopping, with what to do about it.
+- **Effects look exactly the same.** All 55 looks were rendered from the same photo in this version and v3.2.2, and match pixel for pixel.
+
 ## v3.2.2-beta
 
 ### Added

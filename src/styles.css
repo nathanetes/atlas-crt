@@ -267,6 +267,14 @@ input[type=range]:focus-visible::-moz-range-thumb { box-shadow: 0 0 0 3px var(--
 .viewport canvas { display: block; margin: auto; background: #000; }
 .viewport.zoomed { overflow: auto; }
 .viewport.zoomed canvas { margin: 0; }
+/* what Atlas is waiting for, over the picture: a slow start, or graphics that stopped (boot.js) */
+.notice {
+  position: absolute; z-index: 5; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(400px, calc(100% - 32px)); max-height: calc(100% - 24px); overflow-y: auto;
+  display: grid; gap: 8px; justify-items: center; padding: 20px 22px; border-radius: var(--r-card); background: rgba(28, 28, 30, 0.94); color: #f5f5f7; text-align: center;
+}
+.notice h2 { font-size: calc(17px * var(--t)); font-weight: 600; letter-spacing: -0.02em; }
+.notice p { font-size: var(--fs-2); line-height: 1.45; color: rgba(245, 245, 247, 0.78); }
+.notice .btn { margin-top: 6px; }
 .split { position: absolute; width: 0; border-left: 1px solid #fff; pointer-events: none; }
 .split::before, .split::after { position: absolute; top: 12px; padding: 2px 9px; border-radius: var(--r-pill); background: rgba(40, 40, 42, 0.6); color: #fff; font-size: var(--fs-1); font-weight: 500; backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); }
 .split::before { content: "Source"; right: 8px; }

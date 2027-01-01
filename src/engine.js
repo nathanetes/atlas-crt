@@ -13,63 +13,97 @@
   // Pre Grade at these values leaves the source untouched, so its pass is skipped
   const PRE_NEUTRAL = { preExp: 0, preBright: 0, preContrast: 1, preSat: 1, preTemp: 0, preTint: 0, preHue: 0 };
 
+  // program -> its fragment shader in AtlasShaders
+  const PROGRAMS = {
+    copy: 'COPY', signal: 'SIGNAL', lincopy: 'LINCOPY', blur: 'BLUR', screen: 'SCREEN',
+    compEnc: 'COMP_ENC', compDec: 'COMP_DEC', pregrade: 'PREGRADE', frame: 'FRAME', tapemix: 'TAPEMIX',
+    glitch: 'GLITCH', mosh: 'MOSH', sensor: 'SENSOR', demosaic: 'DEMOSAIC',
+  };
+
   class AtlasEngine {
     constructor(canvas) {
+      let why = '';
+      canvas.addEventListener('webglcontextcreationerror', (e) => { why = e.statusMessage || ''; });
       const gl = canvas.getContext('webgl2', {
         alpha: true, premultipliedAlpha: true, antialias: false, preserveDrawingBuffer: true,
       });
-      if (!gl) throw new Error('This browser does not support WebGL2.');
+      if (!gl) throw new Error(why || 'This browser did not give Atlas a WebGL2 context.');
       this.gl = gl;
       this.canvas = canvas;
-      this.half = !!gl.getExtension('EXT_color_buffer_float');
-      this.vao = gl.createVertexArray();
-      const S = window.AtlasShaders;
-      this.progs = {
-        mosh: this._program(S.VERT, S.MOSH),
-        signal: this._program(S.VERT, S.SIGNAL),
-        compEnc: this._program(S.VERT, S.COMP_ENC),
-        compDec: this._program(S.VERT, S.COMP_DEC),
-        copy: this._program(S.VERT, S.COPY),
-        lincopy: this._program(S.VERT, S.LINCOPY),
-        blur: this._program(S.VERT, S.BLUR),
-        screen: this._program(S.VERT, S.SCREEN),
-        sensor: this._program(S.VERT, S.SENSOR),
-        demosaic: this._program(S.VERT, S.DEMOSAIC),
-        pregrade: this._program(S.VERT, S.PREGRADE),
-        tapemix: this._program(S.VERT, S.TAPEMIX),
-        glitch: this._program(S.VERT, S.GLITCH),
-        frame: this._program(S.VERT, S.FRAME),
-      };
+      this.lost = false;
+      this.failed = null;
+      this.onfail = null;     // (error) a shader would not build
+      this.onlost = null;     // the browser took the GPU away
+      this.onrestored = null; // and gave it back; everything has been rebuilt by then
       this.tape = new window.AtlasTape();
       this.tapeLines = 0;
-      this.fxPing = 0;
       this.ratio = 0; // 0 keeps the source's shape
       this.fill = true;
       this.srcStamp = 0;
-      this.srcTex = this._texture(true);
       this.quality = 'SD';
       this.source = null;
       this.srcW = 0; this.srcH = 0;
       this.outW = 0; this.outH = 0;
       this.expW = 0; this.expH = 0; this.viewW = 0;
-      this.ping = 0; this.lowPing = 0; this.moshPing = 0; this.moshFresh = true;
+      this._setup();
+      canvas.addEventListener('webglcontextlost', (e) => {
+        e.preventDefault(); // without this the browser never gives the context back
+        this.lost = true;
+        if (this.onlost) this.onlost();
+      });
+      canvas.addEventListener('webglcontextrestored', () => {
+        this.lost = false;
+        this._setup();
+        this.srcDirty = true;
+        this._resize();
+        if (this.onrestored) this.onrestored();
+      });
+    }
+
+    // Everything that lives on the GPU, apart from the targets _resize() makes. It runs again after a
+    // lost context, when every old handle is dead, so they're dropped here and not freed.
+    _setup() {
+      const gl = this.gl;
+      this.half = !!gl.getExtension('EXT_color_buffer_float');
+      this.parallel = gl.getExtension('KHR_parallel_shader_compile');
+      this.vao = gl.createVertexArray();
+      this.progs = {};    // ready to draw with
+      this.building = {}; // handed to the driver, not checked yet
+      this.srcTex = this._texture(true);
       this.maxTex = gl.getParameter(gl.MAX_TEXTURE_SIZE);
+      for (const k of ['sig', 'low', 'mosh', 'fx', 'A', 'B', 'C', 'D', 'comp', 'pre', 'framed', 'tapeIn', 'tapeWet', 'tapeOut', 'sensor', 'camera']) this[k] = null;
+      this.tapeKey = null;
+      this.ping = 0; this.lowPing = 0; this.moshPing = 0; this.fxPing = 0; this.moshFresh = true;
     }
 
-    _shader(type, text) {
-      const gl = this.gl, s = gl.createShader(type);
-      gl.shaderSource(s, text);
-      gl.compileShader(s);
-      if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
-      return s;
-    }
+    // ---------------------------------------------------------- programs
+    // Asking a shader whether it compiled makes the page wait for the GPU, and a page that waits is
+    // frozen. So programs are handed over without asking, and only checked once the browser says
+    // they're done. The ones on screen go first and the rest follow one at a time.
 
-    _program(vs, fs) {
-      const gl = this.gl, p = gl.createProgram();
-      gl.attachShader(p, this._shader(gl.VERTEX_SHADER, vs));
-      gl.attachShader(p, this._shader(gl.FRAGMENT_SHADER, fs));
+    _begin(name) {
+      if (this.progs[name] || this.building[name]) return;
+      const gl = this.gl, S = window.AtlasShaders, p = gl.createProgram();
+      const add = (type, text) => {
+        const s = gl.createShader(type);
+        gl.shaderSource(s, text);
+        gl.compileShader(s);
+        gl.attachShader(p, s);
+        return s;
+      };
+      const shaders = [add(gl.VERTEX_SHADER, S.VERT), add(gl.FRAGMENT_SHADER, S[PROGRAMS[name]])];
       gl.linkProgram(p);
-      if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
+      this.building[name] = { p, shaders };
+    }
+
+    // moves a built program to progs; if it isn't done yet this waits for it
+    _finish(name) {
+      const gl = this.gl, { p, shaders } = this.building[name];
+      if (!gl.getProgramParameter(p, gl.LINK_STATUS)) {
+        if (gl.isContextLost()) return false;
+        const log = shaders.map((s) => gl.getShaderInfoLog(s)).find(Boolean) || gl.getProgramInfoLog(p);
+        throw new Error(name + ': ' + (log || 'the shader would not build'));
+      }
       const locs = new Map(), samplers = [];
       const n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS);
       for (let i = 0; i < n; i++) {
@@ -78,7 +112,51 @@
         if (info.type === gl.SAMPLER_2D) samplers.push(info.name);
         locs.set(info.name, { loc, type: info.type });
       }
-      return { p, locs, samplers };
+      delete this.building[name];
+      this.progs[name] = { p, locs, samplers };
+      return true;
+    }
+
+    _built(name) {
+      return !this.parallel || this.gl.getProgramParameter(this.building[name].p, this.parallel.COMPLETION_STATUS_KHR);
+    }
+
+    // true once all of these can draw. Browsers that can't say when a program is done have to wait
+    // for it, so they're asked for one a call to keep the page moving in between.
+    _ready(names) {
+      const missing = names.filter((n) => !this.progs[n]);
+      if (!missing.length) return true;
+      missing.forEach((n) => this._begin(n));
+      for (const n of missing) {
+        if (this._built(n)) this._finish(n);
+        if (!this.parallel) break;
+      }
+      return missing.every((n) => this.progs[n]);
+    }
+
+    _try(fn) {
+      if (this.lost || this.failed) return false;
+      try { return fn(); } catch (err) {
+        if (this.gl.isContextLost()) return false; // the lost event is on its way
+        this.failed = err;
+        if (this.onfail) this.onfail(err);
+        return false;
+      }
+    }
+
+    // builds the programs no one has needed yet, one at a time, so they're there when a control asks
+    warm() {
+      const next = Object.keys(PROGRAMS).find((n) => !this.progs[n]);
+      if (next) this._try(() => this._ready([next]));
+    }
+
+    // an export can't skip frames while a shader builds, so this waits for all of them
+    prepare() {
+      return this._try(() => {
+        const left = Object.keys(PROGRAMS).filter((n) => !this.progs[n]);
+        left.forEach((n) => this._begin(n));
+        return left.every((n) => this._finish(n));
+      });
     }
 
     _texture(mip) {
@@ -296,11 +374,30 @@
     }
 
     // params: flat {key: number}; time in seconds; frame is an integer counter;
-    // extra: raw uniforms such as uSplit
+    // extra: raw uniforms such as uSplit. Returns false when nothing was drawn.
     render(params, time, frame, extra) {
       const gl = this.gl;
-      if (!this.sig || !this._upload()) return false;
-      const tapeLines = params.vhs > 0.001 ? Math.round(params.vhsLines) : 0;
+      if (!this.sig || this.lost) return false;
+      const on = {
+        frame: !!this.framed,
+        pregrade: Object.keys(PRE_NEUTRAL).some((k) => Math.abs((params[k] ?? PRE_NEUTRAL[k]) - PRE_NEUTRAL[k]) > 1e-4),
+        mosh: params.mosh > 0.001,
+        tape: params.vhs > 0.001,
+        composite: params.composite >= 0.5,
+        glitch: params.g1Amt > 0.001 || params.g2Amt > 0.001 || params.g3Amt > 0.001 || params.g4Amt > 0.001,
+        camera: Math.max(params.moire || 0, params.rainbow || 0) > 0.001,
+      };
+      // a control can call on a program that's still being built: the last picture stays until it's done
+      const need = ['copy', 'signal', 'lincopy', 'blur', 'screen'];
+      if (on.frame) need.push('frame');
+      if (on.pregrade) need.push('pregrade');
+      if (on.mosh) need.push('mosh');
+      if (on.tape) need.push('tapemix');
+      if (on.composite) need.push('compEnc', 'compDec');
+      if (on.glitch) need.push('glitch');
+      if (on.camera) need.push('sensor', 'demosaic');
+      if (!this._try(() => this._ready(need)) || !this._upload()) return false;
+      const tapeLines = on.tape ? Math.round(params.vhsLines) : 0;
       if (tapeLines !== this.tapeLines) {
         this.tapeLines = tapeLines;
         this._resize();
@@ -331,7 +428,7 @@
         this._mips(this.framed);
         base = this.framed.tex; baseRes = [this.framed.w, this.framed.h];
       }
-      if (Object.keys(PRE_NEUTRAL).some((k) => Math.abs((params[k] ?? PRE_NEUTRAL[k]) - PRE_NEUTRAL[k]) > 1e-4)) {
+      if (on.pregrade) {
         this._pass(this.progs.pregrade, this.pre, U, { uTex: base });
         this._mips(this.pre);
         base = this.pre.tex; baseRes = [this.pre.w, this.pre.h];
@@ -344,7 +441,7 @@
       this.lowPing = 1 - this.lowPing;
 
       let signalSrc = base, srcRes = baseRes;
-      if (params.mosh > 0.001) {
+      if (on.mosh) {
         if (this.moshFresh) this.mosh.forEach((t) => this._clear(t));
         this.moshFresh = false;
         const mOut = this.mosh[this.moshPing], mPrev = this.mosh[1 - this.moshPing];
@@ -355,7 +452,7 @@
       } else {
         this.moshFresh = true;
       }
-      if (params.vhs > 0.001) {
+      if (on.tape) {
         const tape = this._runTape(signalSrc, params, time);
         if (tape) { signalSrc = tape.tex; srcRes = [tape.w, tape.h]; }
       }
@@ -366,7 +463,7 @@
 
       // S-Video or composite: encode the raster onto a subcarrier and decode it again
       let picture = cur.tex;
-      if (params.composite >= 0.5) {
+      if (on.composite) {
         const [wire, decoded] = this.comp;
         const CU = { ...U, uRes: [wire.w, wire.h] };
         this._pass(this.progs.compEnc, wire, CU, { uSig: cur.tex });
@@ -376,7 +473,7 @@
       }
 
       // glitches break the picture after the signal, so they still go through the tube
-      if (params.g1Amt > 0.001 || params.g2Amt > 0.001 || params.g3Amt > 0.001 || params.g4Amt > 0.001) {
+      if (on.glitch) {
         const out = this.fx[this.fxPing], hist = this.fx[1 - this.fxPing];
         this._pass(this.progs.glitch, out, { ...U, uAspect: this.aspect }, { uSig: picture, uHist: hist.tex });
         this._mips(out);
@@ -406,7 +503,7 @@
       U.uSensorRes = [1, 1]; U.uPitchS = 1; U.uExpRes = [this.expW, this.expH]; U.uCamAngle = 0; U.uCamStripe = 1;
       U.uCamShift = [0, 0]; U.uCamTilt = [0, 0]; U.uCamRoll = 0;
       let cameraTex = this.srcTex; // bound but unread when the camera is off
-      if (Math.max(params.moire || 0, params.rainbow || 0) > 0.001) {
+      if (on.camera) {
         // the grid the camera sees, sub-stripe width in export pixels: its own (Moiré Scale, from
         // single-pixel cells up) or, with Moiré Grid on Same as Screen, the tube's mask (maskPitch())
         const type = Math.round(params.maskType), ms = params.maskScale;
