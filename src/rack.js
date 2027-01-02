@@ -1022,6 +1022,8 @@
     const grid = $('presetGrid'), isMine = cat === 'Mine';
     const list = isMine ? mine() : PRESETS.filter((p) => p.cat === cat);
     grid.replaceChildren();
+    // names of one long word, and the icons on your own looks, need a wider button
+    grid.classList.toggle('long', isMine || list.some((l) => l.name.split(/\s/).some((w) => w.length > 9)));
     $('mineTools').hidden = !isMine;
     $('exportLooks').disabled = !list.length;
     $('mineNote').textContent = 'Saved in this browser. Export a file to keep them anywhere, then Import to bring them back.';
@@ -1030,7 +1032,7 @@
       const b = el('button', 'look');
       b.type = 'button';
       b.setAttribute('aria-pressed', String(state.look === look.name));
-      b.append(el('span', '', look.name));
+      b.append(el('span', 'look-name', look.name));
       if (look.auto && Object.keys(look.auto).length) {
         const mark = icon('i-lfo', 'auto-mark');
         mark.setAttribute('aria-hidden', 'false');
@@ -1117,7 +1119,8 @@
   }
   // open the looks tab on the active look's category
   const cur = PRESETS.find((p) => p.name === state.look);
-  if (cur && cur.name !== 'Init') cat = cur.cat;
+  if (mine().some((m) => m.name === state.look)) cat = 'Mine';
+  else if (cur && cur.name !== 'Init') cat = cur.cat;
   const q = store('atlas.quality');
   if (q) { setQuality(q); K.setQuality(q); }
   const o = store('atlas.out');

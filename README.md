@@ -141,7 +141,7 @@ Each module has its own on/off switch and reset.
 
 ## Looks
 
-54 factory looks in seven groups, built for the linear-light renderer, plus **Init** at the top of TV: every effect off, a blank slate to build your own look from. The app opens on Init the first time; after that it reopens on whatever you were last using.
+54 factory looks in seven groups, built for the linear-light renderer, 15 looks by Nathan Etes in **Nathan's presets**, plus **Init** at the top of TV: every effect off, a blank slate to build your own look from. The app opens on Init the first time; after that it reopens on whatever you were last using.
 
 - **Creative:** Stipple, Stipple Red, Screen Print, Acid Print, Red Room, Oil Slick, Expired Film, Burnt CRT, Data Rot, Slice Cinema, Sparkle Static, Liquid Dream
 - **TV:** Living Room Tube, Broadcast Monitor, Tokyo Trinitron, Arcade Cabinet, Console on Composite, Big Pixel Max, Pastel Dream
@@ -201,6 +201,7 @@ src/vhs.js            the tape stage: maps controls to ntsc-rs settings and runs
 src/vhs.wasm          ntsc-rs compiled to WebAssembly (built from native/vhs)
 src/effects.js        the effects in the browser, and the controls each one brings
 src/params.js         every control (range, default), the quick macros and the looks
+src/nathans-presets.js  looks by Nathan Etes, in a tab of their own
 src/automation.js     the maths of keyframe curves and LFOs
 src/app.js            the timeline clock, media loading, render loop, transport
 src/history.js        undo, redo and the history list

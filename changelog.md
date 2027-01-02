@@ -1,5 +1,16 @@
 # Changelog
 
+## v3.3.4-beta
+
+### Added
+
+- **Nathan's presets.** Looks has a new tab with 15 looks by Nathan Etes, with their automation.
+
+### Fixed
+
+- **Names of looks fit their buttons.** A long name without spaces, like nullsevenpointone, ran over the icons and the next button when the panel was small.
+- **The signal chain fits a narrow panel.** With some effects, the switches ran off the edge and names were cut short.
+
 ## v3.3.3-beta
 
 ### Added
