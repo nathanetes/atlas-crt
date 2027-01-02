@@ -32,8 +32,8 @@ Atlas does the work of a video effects app inside a browser tab: every frame run
 
 1. Click **$ open photo/video** or drag a file onto the preview. The app starts on a built-in test card with the default settings, so you can see the effects right away.
 2. Pick effects from the **Effects** tab on the left. Drag one into the signal chain on the right, drop it on the picture, or double-click it. Search finds any of them by name.
-3. In the **signal chain**, turn an effect's dials, switch it off to compare, or take it out with its x. **Clear** empties the chain. The effects run in the tube's own order, so the chain shows that order. Double-click a dial to reset it, or click its value to type one.
-   On the **Looks** tab, pick a finished look and shape it with the six quick dials (tube, glow, moiré, color, grime, corrupt). Each one scales a whole family of controls, and 1.00 leaves the look as it is. Looks you save appear here too.
+3. In the **signal chain**, move an effect's sliders, switch it off to compare, or take it out with its x. **Clear** empties the chain. The effects run in the tube's own order, so the chain shows that order. Double-click a dial to reset it, or click its value to type one.
+   On the **Looks** tab, pick a finished look and shape it with the six quick sliders (tube, glow, moiré, color, grime, corrupt). Each one scales a whole family of controls, and 1.00 leaves the look as it is. Looks you save appear here too.
 4. Click **Save still** for a PNG at the output size, or **Export video** to record.
 
 The controls over the picture step back while a clip plays and you aren't moving the pointer.
@@ -188,8 +188,8 @@ Masks finer than a screen pixel are drawn as their average in the fitted preview
 ```
 index.html            page markup
 src/styles.css        the interface's layout and parts
-src/metal.css         the satin metal look on top of it: panels, dials, type
-src/finish.css        what each metal, dial and button looks like
+src/metal.css         the satin metal look on top of it: panels, sliders, type
+src/finish.css        what each metal, slider handle and button looks like
 src/plain.css         Light and Dark
 src/boot.js           start-up: checks the graphics, loads the files below, shows the notices
 src/gpu-check.js      the worker that does the checking, so a stuck GPU can't freeze the page
@@ -205,7 +205,7 @@ src/nathans-presets.js  looks by Nathan Etes, in a tab of their own
 src/automation.js     the maths of keyframe curves and LFOs
 src/app.js            the timeline clock, media loading, render loop, transport
 src/history.js        undo, redo and the history list
-src/rack.js           the effects browser, the signal chain, the dials, the automation popover, saved looks
+src/rack.js           the effects browser, the signal chain, the sliders, the automation popover, saved looks
 src/timeline.js       the automation lanes and the velocity curve editor
 src/settings.js       looks, text size and layout
 src/export.js         PNG stills, real-time recording and frame-by-frame Pro rendering

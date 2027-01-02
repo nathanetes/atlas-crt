@@ -1,6 +1,6 @@
 /* Atlas CRT in satin metal. It sits on top of styles.css: two metals, black and titanium, with a fine
    blasted grain, soft round edges and one light from above. Light panels are titanium, the rest is black.
-   A knob is drawn from --v (where it is) and --z (where it does nothing), both 0 to 1. */
+   A slider or a dial is drawn from --v (where it is) and --z (where it does nothing), both 0 to 1. */
 
 :root, :root[data-theme] {
   --grain: url(../media/metal/grain.png);
@@ -88,23 +88,41 @@ body { background: #0a0a0b; }
 .switch[aria-checked="true"]::after { transform: translateX(12px); background: linear-gradient(180deg, #fff, #e6e1d9); }
 .search-bar { position: relative; flex: none; height: 34px; margin: 0 12px 8px; padding: 0 12px; border-radius: var(--r-pill); background: var(--fill); box-shadow: var(--well); backdrop-filter: none; -webkit-backdrop-filter: none; }
 
-/* sliders: a thin groove and a round titanium handle */
+/* sliders: a thin groove and a plain round handle */
 input[type=range]::-webkit-slider-runnable-track { background: linear-gradient(to right, var(--accent) var(--pct, 0%), var(--groove) var(--pct, 0%)); }
-input[type=range]::-webkit-slider-thumb { width: 16px; height: 16px; margin-top: -6px; background: var(--grip); box-shadow: inset 0 0.5px 0 #fff, 0 0 0 0.5px rgba(0, 0, 0, 0.4), 0 2px 5px rgba(0, 0, 0, 0.5); }
-input[type=range]::-moz-range-thumb { width: 16px; height: 16px; background: var(--grip); box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.4), 0 2px 5px rgba(0, 0, 0, 0.5); }
+input[type=range]::-webkit-slider-thumb { width: 16px; height: 16px; margin-top: -6px; background: var(--grip); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.45); }
+input[type=range]::-moz-range-thumb { width: 16px; height: 16px; background: var(--grip); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.45); }
 
-/* ---------------------------------------------------------------- knobs */
-.knobs { display: grid; grid-template-columns: repeat(auto-fill, minmax(70px, 1fr)); grid-auto-flow: row dense; gap: 14px 4px; align-items: start; }
+/* ---------------------------------------------------------------- controls: a name, a slider and its value on one line */
+.knobs, .micro .ctls { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; align-items: start; }
 .knobs > .ctl-box, .micro .ctls > .ctl-box { display: contents; }
-.ctl.is-knob { --size: 46px; position: relative; display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 0; min-height: 0; }
-.is-knob .knob { grid-row: 1; }
-.is-knob > label { grid-row: 2; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; width: 100%; margin-top: 5px; text-align: center; white-space: normal; font-size: var(--fs-1); line-height: 1.16; font-weight: 500; color: var(--text-2); }
-.is-knob > .ctl-value, .is-knob > .ctl-edit { grid-row: 3; margin-top: 1px; text-align: center; }
-.is-knob > .mod-btn { position: absolute; right: 0; top: -5px; opacity: 0.38; }
-.is-knob > .ctl-more { position: absolute; left: 0; top: -4px; margin: 0; opacity: 0; }
-.is-knob:hover > .mod-btn, .is-knob:hover > .ctl-more, .is-knob > [aria-expanded="true"], .is-knob.moving > .ctl-more, .is-knob.has-more > .ctl-more, .is-knob > :focus-visible { opacity: 1; }
-.is-knob[data-auto="keys"] > .mod-btn, .is-knob[data-auto="lfo"] > .mod-btn { opacity: 1; }
+.ctl.is-slide { position: relative; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr) 57px 20px; gap: 0 5px; min-height: 32px; padding: 0 0 0 2px; }
+.is-slide > label { white-space: normal; line-height: 1.15; font-size: var(--fs-1); color: var(--text-2); }
+.is-slide > .ctl-edit { width: 57px; }
+/* the quick ones have short names and live in the narrow browser */
+#quick .is-slide { grid-template-columns: 58px minmax(0, 1fr) 36px 20px; }
+#quick .ctl-edit { width: 36px; }
+.is-slide > .mod-btn { opacity: 0.45; }
+.is-slide > .ctl-more { position: absolute; left: -12px; top: 50%; margin: -9px 0 0; opacity: 0; }
+.ctl:hover > .mod-btn, .is-slide:hover > .ctl-more, .is-slide > [aria-expanded="true"], .is-slide.moving > .ctl-more, .is-slide.has-more > .ctl-more, .is-slide > :focus-visible { opacity: 1; }
+.ctl[data-auto="keys"] > .mod-btn, .ctl[data-auto="lfo"] > .mod-btn { opacity: 1; }
 
+/* the groove fills between where it does nothing and where it is */
+.slide { --lo: min(var(--v, 0), var(--z, 0)); --hi: max(var(--v, 0), var(--z, 0)); --a: calc(min(var(--lo) * 999, 1) * 7px + var(--lo) * (100% - 14px)); --b: calc(7px + var(--hi) * (100% - 14px)); --groove-fill: linear-gradient(to right, var(--track) var(--a), var(--arc) var(--a) var(--b), var(--track) var(--b)); display: flex; align-items: center; min-width: 0; }
+.slide input[type=range] { height: 24px; touch-action: pan-y; }
+.slide input[type=range]::-webkit-slider-runnable-track { background: var(--groove-fill); }
+.slide input[type=range]::-moz-range-track { background: var(--groove-fill); }
+.slide input[type=range]::-moz-range-progress { background: none; }
+.slide input[type=range]::-webkit-slider-thumb { width: 14px; height: 14px; margin-top: -5px; }
+.slide input[type=range]::-moz-range-thumb { width: 14px; height: 14px; }
+
+/* the two dials under the browser: a flat face, a line and a ring */
+.ctl.is-knob { --size: 58px; position: relative; display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 0; min-height: 0; }
+.is-knob .knob { grid-row: 1; }
+.is-knob > label { grid-row: 2; width: 100%; margin-top: 6px; text-align: center; white-space: normal; line-height: 1.16; color: var(--text-2); }
+.is-knob > .ctl-value, .is-knob > .ctl-edit { grid-row: 3; margin-top: 1px; text-align: center; }
+.is-knob > .mod-btn { position: absolute; right: 0; top: -5px; opacity: 0.45; }
+.is-knob > .ctl-more { display: none; }
 .knob { --now: calc(var(--v, 0) * 270deg); --from: calc(min(var(--v, 0), var(--z, 0)) * 270deg); --to: calc(max(var(--v, 0), var(--z, 0)) * 270deg); position: relative; width: var(--size); height: var(--size); flex: none; border-radius: 50%; }
 .knob input[type=range] { position: absolute; inset: -3px; width: calc(100% + 6px); height: calc(100% + 6px); margin: 0; opacity: 0; cursor: grab; touch-action: none; }
 .knob input[type=range]:active { cursor: grabbing; }
@@ -113,29 +131,18 @@ input[type=range]::-moz-range-thumb { width: 16px; height: 16px; background: var
   background: conic-gradient(from 225deg, var(--track) var(--from), var(--arc) var(--from) var(--to), var(--track) var(--to) 270deg, transparent 270deg);
   -webkit-mask: radial-gradient(closest-side, transparent calc(100% - 3.4px), #000 calc(100% - 2.8px)); mask: radial-gradient(closest-side, transparent calc(100% - 3.4px), #000 calc(100% - 2.8px));
 }
-/* the cap: a turned edge, a satin face a hair below it, and a line that points */
-.knob-cap {
-  position: absolute; inset: 13%; border-radius: 50%;
-  background: var(--cap-edge);
-  box-shadow: 0 5px 9px -1px rgba(0, 0, 0, 0.55), 0 1px 2px rgba(0, 0, 0, 0.5);
-}
-.knob-cap::before {
-  content: ""; position: absolute; inset: 4.5%; border-radius: 50%;
-  background: radial-gradient(circle at 50% 0%, rgba(255, 255, 255, var(--cap-lit)), transparent 62%), var(--cap-face);
-}
+.knob-cap { position: absolute; inset: 13%; border-radius: 50%; background: var(--dial); }
 .knob-cap::after {
-  content: ""; position: absolute; left: 50%; top: 9%; width: max(2px, 6%); height: 27%; margin-left: min(-1px, -3%); border-radius: 2px; background: var(--cap-line);
-  transform-origin: 50% 152%; transform: rotate(calc(var(--now) - 135deg));
+  content: ""; position: absolute; left: 50%; top: 10%; width: 2px; height: 28%; margin-left: -1px; border-radius: 2px; background: var(--dial-line);
+  transform-origin: 50% 143%; transform: rotate(calc(var(--now) - 135deg));
 }
 .knob:has(:focus-visible) { outline: 2px solid var(--accent-ring); outline-offset: 2px; border-radius: 50%; }
 
 /* details and motion, in a shallow tray under the row */
 .knobs > .ctl-box > .micro, .ctls > .ctl-box > .micro { grid-column: 1 / -1; margin: 0; padding: 12px 10px; border: 0; border-radius: 14px; background: var(--inset); box-shadow: var(--well); gap: 12px; }
-.micro .ctls { display: grid; grid-template-columns: repeat(auto-fill, minmax(70px, 1fr)); grid-auto-flow: row dense; gap: 14px 4px; align-items: start; }
 .micro .ctls:empty { display: none; }
 .micro-motion { gap: 3px; }
-.ctl.is-select { grid-column: 1 / -1; order: -1; grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr); gap: 0 10px; min-height: 32px; margin-bottom: -6px; padding: 0 2px; }
-.knobs > .ctl-box:has(> .is-select) + .ctl-box > .is-knob { margin-top: 0; }
+.ctl.is-select { grid-column: 1 / -1; order: -1; grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr); gap: 0 10px; min-height: 34px; padding: 0 2px; }
 .ctl.is-select .ctl-more { display: none; }
 .ctl.is-select .select { height: 28px; font-size: var(--fs-2); }
 .color-well { height: 26px; border-radius: 9px; }
@@ -170,10 +177,7 @@ input[type=range]::-moz-range-thumb { width: 16px; height: 16px; background: var
 
 .master { flex: none; display: flex; align-items: center; justify-content: center; gap: 20px; padding: 14px 14px 15px; border-top: 1px solid var(--hairline-soft); }
 .lit .master { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35); }
-.master .is-knob { width: 104px; }
-.master .ctl-box:first-child .is-knob { --size: 92px; }
-.master .ctl-box:last-child .is-knob { --size: 52px; width: 76px; }
-.master .ctl-box:first-child .knob-ring { -webkit-mask: radial-gradient(closest-side, transparent calc(100% - 4.6px), #000 calc(100% - 4px)); mask: radial-gradient(closest-side, transparent calc(100% - 4.6px), #000 calc(100% - 4px)); }
+.master .is-knob { width: 92px; }
 .master .micro { position: absolute; }
 
 /* looks */
@@ -213,42 +217,17 @@ input[type=range]::-moz-range-thumb { width: 16px; height: 16px; background: var
 .fx-out .i { width: 13px; height: 13px; stroke-width: 2; }
 .fx:hover .fx-out, .fx-out:focus-visible { opacity: 1; }
 @media (hover: none) { .fx-out { opacity: 0.8; } }
-.fx > .knobs { padding: 4px 12px 16px; }
+.fx > .knobs { padding: 2px 12px 12px 14px; }
 .fx.off .fx-name, .fx.off .knobs, .fx.off .fx-solo { opacity: 0.4; }
-/* an effect with one control wears it in its header */
-.fx-one .fx-head { cursor: default; padding-left: 38px; min-height: 56px; }
-.fx-solo { flex: none; }
-.fx-solo .is-knob { --size: 38px; grid-template-columns: 22px 46px auto; align-items: center; }
-.fx-solo .is-knob > label, .fx-solo .ctl-more { display: none; }
-.fx-solo .is-knob > * { grid-row: 1; margin-top: 0; }
-.fx-solo .is-knob > .mod-btn { position: static; grid-column: 1; }
-.fx-solo .is-knob > .ctl-value, .fx-solo .is-knob > .ctl-edit { grid-column: 2; width: 46px; text-align: right; padding-right: 8px; }
-.fx-solo .knob { grid-column: 3; }
-.fx-solo .micro { display: none; }
-.fx-solo .is-select { margin: 0; grid-template-columns: 130px; }
-.fx-solo .is-select > label { display: none; }
+/* an effect with one control: its name, and the slider under it */
+.fx-one .fx-head { cursor: default; flex-wrap: wrap; row-gap: 0; min-height: 0; padding: 8px 12px 9px 16px; }
+.fx-solo { order: 1; flex: 1 0 100%; }
+.fx-solo .is-slide { grid-template-columns: minmax(0, 1fr) 57px 20px; padding: 0; }
+.fx-solo .ctl > label, .fx-solo .ctl-more, .fx-solo .micro { display: none; }
+.fx-solo .is-select { grid-template-columns: minmax(0, 1fr); margin: 0; padding: 0; }
 .fx.fresh { animation: fresh 1.1s var(--ease); }
-/* in a narrow chain the control goes under the name, which then has the room it needs. With automation, its mark takes room too */
-@container chain (max-width: 320px) {
-  .chain .fx-one {
-    & .fx-head { flex-wrap: wrap; row-gap: 2px; padding-block: 9px 7px; }
-    & .fx-solo { order: 1; flex: 1 0 100%; display: flex; }
-    & .is-knob { grid-template-columns: auto 46px 22px; }
-    & .knob { grid-column: 1; }
-    & .is-knob > .ctl-value, & .is-knob > .ctl-edit { text-align: left; padding: 0 0 0 8px; }
-    & .is-knob > .mod-btn { grid-column: 3; }
-  }
-}
-@container chain (max-width: 400px) {
-  .chain .fx-one:has(.fx-auto.on) {
-    & .fx-head { flex-wrap: wrap; row-gap: 2px; padding-block: 9px 7px; }
-    & .fx-solo { order: 1; flex: 1 0 100%; display: flex; }
-    & .is-knob { grid-template-columns: auto 46px 22px; }
-    & .knob { grid-column: 1; }
-    & .is-knob > .ctl-value, & .is-knob > .ctl-edit { text-align: left; padding: 0 0 0 8px; }
-    & .is-knob > .mod-btn { grid-column: 3; }
-  }
-}
+/* in a narrow chain the names get more of the line */
+@container chain (max-width: 290px) { .knobs .ctl.is-slide { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr) 54px 18px; gap: 0 4px; } .ctl.plain > label { white-space: normal; line-height: 1.15; } }
 @keyframes fresh { 0% { transform: scale(0.97); box-shadow: 0 0 0 2px #e6d6bd, 0 0 24px rgba(230, 214, 189, 0.5); } 100% { box-shadow: inset 0 0.5px 0 rgba(255, 255, 255, 0.22), 0 0 0 2px transparent; } }
 .chain-empty { display: grid; justify-items: center; gap: 8px; padding: 34px 20px; border-radius: 18px; border: 1.5px dashed var(--hairline); color: var(--text-2); text-align: center; transition: border-color 0.2s, background-color 0.2s; }
 .chain-empty .i { width: 22px; height: 22px; color: var(--text-3); }
@@ -282,8 +261,7 @@ body.adding-over .chain-empty { border-color: #dccbb3; background: rgba(220, 203
 @media (max-width: 1080px) { .nav-source { display: none; } }
 @media (min-width: 901px) and (max-height: 800px) {
   .master { padding: 10px 12px; }
-  .master .ctl-box:first-child .is-knob { --size: 62px; }
-  .master .ctl-box:last-child .is-knob { --size: 46px; }
+  .master .is-knob { --size: 50px; }
   :root { --tl-h: 210px; }
 }
 @media (max-width: 900px) {
@@ -303,7 +281,9 @@ body.adding-over .chain-empty { border-color: #dccbb3; background: rgba(220, 203
   :root[data-pane="chain"] .rack { display: flex; }
   :root[data-pane="chain"] .browser .pane, :root[data-pane="chain"] .master { display: none; }
   .search-bar { background: var(--fill); }
-  .is-knob > .mod-btn { opacity: 0.6; }
+  .ctl > .mod-btn { opacity: 0.6; }
+  .ctl.is-slide { min-height: 38px; }
+  .slide input[type=range] { height: 34px; }
   .tl-main { margin: 0 8px 8px; }
   .fx-row { min-height: 42px; }
 }
@@ -321,7 +301,7 @@ body :is(h1, h2, h3, strong, .btn, .nav-link, .segment, .fx-name, .sec-title, .p
 body :is(.btn, .nav-link, .segment, .fx-label, .chip, .look, .select, .number, .lane-name, .pad-read, .card-name) { font-weight: 400; }
 body :is(.btn-primary, #recBtn, #exportBtn, .segment[aria-selected="true"], .chip[aria-selected="true"], .look[aria-pressed="true"], .cat-name, .fx-row[aria-selected="true"] .fx-label, .lane-name, .ctl.changed > .ctl-value) { font-weight: 700; }
 body :is(.hint, .fineprint, .fx-text small, .rec-note, .ins-tip, .tl-empty p) { line-height: 1.45; }
-.is-knob > label { font-size: calc(10px * var(--t)); letter-spacing: -0.045em; }
+.is-slide > label, .is-knob > label { letter-spacing: -0.045em; }
 @media (max-width: 480px) { #redoBtn, #historyBtn { display: none; } .nav-link { padding: 0 6px; } }
 .nav-settings { display: inline-flex; align-items: center; gap: 6px; }
 .nav-settings .i { width: 15px; height: 15px; }

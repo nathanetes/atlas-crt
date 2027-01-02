@@ -12,7 +12,7 @@
   --card: #2c2c2e; --card-rim: none; --well: none;
   --plate: #1c1c1e; --plate-rim: inset 0 0 0 0.5px rgba(255, 255, 255, 0.12);
   --key: #48484a; --on-key: #ffffff; --main: #f5f5f7; --on-main: #1d1d1f;
-  --cap-edge: #636366; --cap-face: linear-gradient(#545457, #545457); --cap-line: #ffffff; --grip: #f5f5f7;
+  --dial: #545457; --dial-line: #ffffff; --grip: #f5f5f7;
   --t-1: #fb923c; --t-2: #f472b6; --t-3: #2dd4bf; --t-4: #60a5fa; --t-5: #4ade80; --t-6: #fbbf24; --t-7: #c084fc; --t-8: #38bdf8; --t-9: #a5b4fc;
   --glass: rgba(40, 40, 42, 0.94); --sheen: rgba(255, 255, 255, 0.05); --rim-1: rgba(255, 255, 255, 0.22); --rim-2: rgba(255, 255, 255, 0.08); --scrim: rgba(0, 0, 0, 0.55);
   --pop-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
@@ -28,24 +28,19 @@
   --card: #f2f2f4; --card-rim: none; --well: none;
   --plate: #ffffff; --plate-rim: inset 0 0 0 0.5px rgba(0, 0, 0, 0.14);
   --key: #1d1d1f; --on-key: #ffffff; --main: #1d1d1f; --on-main: #ffffff;
-  --cap-edge: #c4c4c8; --cap-face: linear-gradient(#ffffff, #ffffff); --cap-line: #1d1d1f; --grip: #ffffff;
+  --dial: #1d1d1f; --dial-line: #ffffff; --grip: #ffffff;
   --glass: rgba(255, 255, 255, 0.96); --sheen: rgba(255, 255, 255, 0.5); --rim-1: rgba(255, 255, 255, 0.9); --rim-2: rgba(255, 255, 255, 0.4); --scrim: rgba(0, 0, 0, 0.3);
   --pop-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.12), 0 24px 60px rgba(0, 0, 0, 0.22);
   --t-1: #c2410c; --t-2: #be185d; --t-3: #0f766e; --t-4: #1d4ed8; --t-5: #15803d; --t-6: #b45309; --t-7: #7e22ce; --t-8: #0369a1; --t-9: #4338ca;
   color-scheme: light;
 }
-:root:is([data-theme="light"], [data-theme="dark"]) { --grit: 0; --cap-lit: 0; }
+:root:is([data-theme="light"], [data-theme="dark"]) { --grit: 0; }
 :root:is([data-theme="light"], [data-theme="dark"]) body { background: var(--bg); }
-:root:is([data-theme="light"], [data-theme="dark"]) :is(.nav, .browser, .rack, .timeline, .knob) { --grit: 0; --cap-lit: 0; }
-
-/* the same flat dial everywhere, the big one included */
-:root[data-theme="dark"] #master .ctl-box:first-child .knob { --cap-edge: #636366; --cap-face: linear-gradient(#545457, #545457); --cap-line: #ffffff; }
-:root[data-theme="light"] #master .ctl-box:first-child .knob { --cap-edge: #c4c4c8; --cap-face: linear-gradient(#ffffff, #ffffff); --cap-line: #1d1d1f; }
+:root:is([data-theme="light"], [data-theme="dark"]) :is(.nav, .browser, .rack, .timeline) { --grit: 0; }
 
 /* ---------------------------------------------------------------- what metal.css draws by hand */
 :root:is([data-theme="light"], [data-theme="dark"]) {
   & .segment-thumb, & .cat-name, & .fx-plus, & .btn-primary { box-shadow: none; }
-  & .knob-cap { box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35); }
   & .master { box-shadow: none; }
   & .fx:not([hidden]) ~ .fx:not([hidden])::before, & .fx-gap::before { background: var(--hairline); }
   & .fx-gap, &:has(body.adding-over) .chain-empty { border-color: var(--accent); background: var(--accent-soft); }

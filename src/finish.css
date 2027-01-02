@@ -21,22 +21,9 @@
 [data-key="burnt"] { --key: linear-gradient(104deg, #b07d50, #8f6259 42%, #6a5670 72%, #50607f); --on-key: #ffffff; }
 [data-key] { --main: var(--key); --on-main: var(--on-key); }
 
-/* dials: an edge, a satin face and a line. Slider handles follow. */
-:root, [data-dial="titanium"], #master .ctl-box:first-child .knob { --cap-edge: linear-gradient(180deg, #fffaf1, #c9bba6 45%, #8d7f6c); --cap-line: #29231c; --cap-lit: 0.5; --grip: linear-gradient(180deg, #f6efe4, #bfb09a);
-  --cap-face: conic-gradient(from 0deg, #e5dac9, #c3b5a1 14%, #d8ccba 25%, #bbad98 38%, #cfc2af 50%, #bbad98 62%, #d8ccba 75%, #c3b5a1 86%, #e5dac9); --cap-side: #a39580; --cap-dark: #75695a; }
-[data-dial="silver"] { --cap-edge: linear-gradient(180deg, #ffffff, #c3c7cb 45%, #7f848a); --cap-line: #1b1c1e; --cap-lit: 0.55; --grip: linear-gradient(180deg, #ffffff, #b9bdc2);
-  --cap-face: conic-gradient(from 0deg, #eff0f2, #bfc3c7 14%, #dfe1e4 25%, #b4b8bd 38%, #d3d6d9 50%, #b4b8bd 62%, #dfe1e4 75%, #bfc3c7 86%, #eff0f2); --cap-side: #a2a6ab; --cap-dark: #6c7177; }
-[data-dial="black"] { --cap-edge: linear-gradient(180deg, #8b8781, #35322e 45%, #171513); --cap-line: #efe4d2; --cap-lit: 0.2; --grip: linear-gradient(180deg, #6a6763, #2b2926);
-  --cap-face: conic-gradient(from 0deg, #4a4744, #2b2927 14%, #3d3a37 25%, #262422 38%, #35322f 50%, #262422 62%, #3d3a37 75%, #2b2927 86%, #4a4744); --cap-side: #3b3835; --cap-dark: #131211; }
-[data-dial="burnt"] { --cap-edge: linear-gradient(180deg, #e8c39a, #8c6560 45%, #414c68); --cap-line: #fff3e2; --cap-lit: 0.3; --grip: linear-gradient(150deg, #d9a877, #8c6468 55%, #53648a);
-  --cap-face: conic-gradient(from 300deg, #b98557, #96665a 20%, #6f5871 42%, #55658a 58%, #6f5871 74%, #96665a 88%, #b98557); --cap-side: #8a6560; --cap-dark: #3e3a4c; }
-[data-dial="white"] { --cap-edge: linear-gradient(180deg, #ffffff, #e4e0da 45%, #a9a49c); --cap-line: #26221d; --cap-lit: 0.6; --grip: linear-gradient(180deg, #ffffff, #dcd8d1);
-  --cap-face: linear-gradient(180deg, #f6f4f0, #e6e2dc); --cap-side: #cbc6be; --cap-dark: #8f8a82; }
-/* a ridged edge: the same colors, turned with teeth you can grip */
-[data-edge="ridged"] .knob-cap { background: repeating-conic-gradient(var(--cap-side) 0 5deg, var(--cap-dark) 5deg 10deg); }
-[data-edge="ridged"] .knob-cap::before { inset: 11%; box-shadow: 0 0 0 1px var(--cap-dark), 0 1px 3px rgba(0, 0, 0, 0.5); }
-[data-edge="ridged"] .knob-cap::after { top: 15%; height: 23%; transform-origin: 50% 152%; }
-
-.knob[data-edge="smooth"] > .knob-cap { background: var(--cap-edge); }
-.knob[data-edge="smooth"] > .knob-cap::before { inset: 4.5%; box-shadow: none; }
-.knob[data-edge="smooth"] > .knob-cap::after { top: 9%; height: 27%; }
+/* slider handles, and the two dials: one flat color and a line */
+:root, [data-dial="titanium"] { --grip: #e6dac7; --dial: #d3c6b2; --dial-line: #29231c; }
+[data-dial="silver"] { --grip: #e3e5e7; --dial: #cfd2d5; --dial-line: #1b1c1e; }
+[data-dial="black"] { --grip: #37332f; --dial: #2e2b27; --dial-line: #f1e7d7; }
+[data-dial="burnt"] { --grip: #b08470; --dial: #8c6560; --dial-line: #fff3e2; }
+[data-dial="white"] { --grip: #ffffff; --dial: #f0ede8; --dial-line: #26221d; }

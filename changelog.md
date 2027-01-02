@@ -1,5 +1,11 @@
 # Changelog
 
+## v3.3.5-beta
+
+### Changed
+
+- **Plain sliders.** Every control in the signal chain and the quick ones in Looks are a name, a slider and a value on one line, instead of a metal knob. Intensity and Signal Clean are simple flat dials. Automation, LFOs, looks and presets work as before, and a slider moves with its LFO.
+
 ## v3.3.4-beta
 
 ### Added

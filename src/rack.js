@@ -107,7 +107,8 @@
     r.subs.append(box);
   }
 
-  // a control is a knob with its name and value, a menu or a color. flat: its details sit beside it.
+  // a control is a slider with its name and value, a menu or a color. The two under the browser are dials.
+  // flat: its details sit beside it.
   function buildControl(c, parent, flat) {
     const row = el('div', 'ctl');
     const box = el('div', 'ctl-box');
@@ -140,11 +141,12 @@
       input.onchange = () => setParam(c.k, +input.value);
       row.append(input);
     } else {
-      row.classList.add('is-knob');
-      const slide = (r.knob = el('div', 'knob'));
+      const dial = parent.id === 'master';
+      row.classList.add(dial ? 'is-knob' : 'is-slide');
+      const slide = (r.knob = el('div', dial ? 'knob' : 'slide'));
       const input = (r.input = el('input'));
       input.type = 'range';
-      // the ring fills from the value that does nothing, so a two-way control fills from its middle
+      // it fills from the value that does nothing, so a two-way control fills from its middle
       slide.style.setProperty('--z', share(c, clamp(c.n !== undefined ? c.n : c.min < 0 && c.max > 0 ? 0 : c.min, c.min, c.max)));
       if (c.pow) { input.min = 0; input.max = 1; input.step = 0.001; }
       else { input.min = c.min; input.max = c.max; input.step = c.step; }
@@ -155,7 +157,10 @@
       const release = () => { r.sliding = false; r.dragKey = null; };
       input.addEventListener('pointerup', release);
       input.addEventListener('change', release);
-      slide.append(el('i', 'knob-ring'), el('i', 'knob-cap'), input);
+      // an LFO moves the handle, so the keys start from the value it swings around
+      input.addEventListener('keydown', () => { if (!r.sliding) paintValue(r, shownValue(c.k)); });
+      if (dial) slide.append(el('i', 'knob-ring'), el('i', 'knob-cap'));
+      slide.append(input);
       r.out = el('button', 'ctl-value');
       r.out.type = 'button';
       r.out.title = 'Click to type a value';
@@ -165,7 +170,7 @@
       r.modBtn.setAttribute('aria-expanded', 'false');
       r.modBtn.onclick = () => openMod(c.k, r.modBtn);
       row.append(slide, r.out, r.modBtn);
-      turn(input);
+      if (dial) turn(input);
     }
     r.input.id = id;
     label.ondblclick = () => setParam(c.k, DEFAULTS[c.k]);
@@ -228,7 +233,7 @@
     r.out.textContent = fmtVal(r.c, v);
   }
 
-  // a knob follows the hand and never jumps to it: up or right turns it up, Shift is fine
+  // a dial follows the hand and never jumps to it: up or right turns it up, Shift is fine
   const TRAVEL = 220; // px of drag for the whole range
   function turn(input) {
     input.addEventListener('pointerdown', (e) => {
@@ -353,8 +358,11 @@
       const r = rows.get(k), a = state.auto[k], live = K.live[k];
       if (!r || !r.modBtn || live === undefined) continue;
       if (a.mode === 'lfo') {
-        r.knob.style.setProperty('--v', share(r.c, live));
         r.out.textContent = fmtVal(r.c, live);
+        if (r.sliding) continue;
+        const v = share(r.c, live);
+        r.knob.style.setProperty('--v', v);
+        if (!r.knob.classList.contains('knob')) r.input.value = r.c.pow ? v : live;
       } else if (!r.sliding && live !== r.shown) {
         paintValue(r, (r.shown = live));
       }
