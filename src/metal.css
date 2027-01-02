@@ -182,6 +182,11 @@ input[type=range]::-moz-range-thumb { width: 16px; height: 16px; background: var
 .chips { gap: 2px; }
 .chip[aria-selected="true"] { background: var(--key); color: var(--on-key); }
 .looks-grid { grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 7px; }
+.looks-grid.long { grid-template-columns: repeat(auto-fill, minmax(min(180px, 100%), 1fr)); }
+.look-name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.look-acts { flex: none; }
+.look:is(:hover, :focus-within) .auto-mark:has(+ .look-acts) { display: none; }
+@media (hover: none) { .auto-mark:has(+ .look-acts) { display: none; } }
 .look { min-height: 44px; border-radius: 13px; background: var(--card); box-shadow: var(--card-rim); }
 .look:hover { background: var(--card); filter: brightness(1.06); }
 .look[aria-pressed="true"] { background: var(--key); color: var(--on-key); }
@@ -191,7 +196,7 @@ input[type=range]::-moz-range-thumb { width: 16px; height: 16px; background: var
 .chain-head { display: flex; align-items: center; gap: 8px; min-height: 52px; padding: 12px 12px 8px 20px; }
 .chain-head h2 { font: 600 var(--fs-3)/1.2 var(--font-display); letter-spacing: -0.015em; }
 #chainCount { flex: 1; font-size: var(--fs-2); color: var(--text-3); font-variant-numeric: tabular-nums; }
-.chain { display: grid; gap: 8px; }
+.chain { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; container: chain / inline-size; }
 .fx {
   position: relative; border-radius: 18px; background: var(--card); box-shadow: var(--card-rim);
 }
@@ -223,6 +228,27 @@ input[type=range]::-moz-range-thumb { width: 16px; height: 16px; background: var
 .fx-solo .is-select { margin: 0; grid-template-columns: 130px; }
 .fx-solo .is-select > label { display: none; }
 .fx.fresh { animation: fresh 1.1s var(--ease); }
+/* in a narrow chain the control goes under the name, which then has the room it needs. With automation, its mark takes room too */
+@container chain (max-width: 320px) {
+  .chain .fx-one {
+    & .fx-head { flex-wrap: wrap; row-gap: 2px; padding-block: 9px 7px; }
+    & .fx-solo { order: 1; flex: 1 0 100%; display: flex; }
+    & .is-knob { grid-template-columns: auto 46px 22px; }
+    & .knob { grid-column: 1; }
+    & .is-knob > .ctl-value, & .is-knob > .ctl-edit { text-align: left; padding: 0 0 0 8px; }
+    & .is-knob > .mod-btn { grid-column: 3; }
+  }
+}
+@container chain (max-width: 400px) {
+  .chain .fx-one:has(.fx-auto.on) {
+    & .fx-head { flex-wrap: wrap; row-gap: 2px; padding-block: 9px 7px; }
+    & .fx-solo { order: 1; flex: 1 0 100%; display: flex; }
+    & .is-knob { grid-template-columns: auto 46px 22px; }
+    & .knob { grid-column: 1; }
+    & .is-knob > .ctl-value, & .is-knob > .ctl-edit { text-align: left; padding: 0 0 0 8px; }
+    & .is-knob > .mod-btn { grid-column: 3; }
+  }
+}
 @keyframes fresh { 0% { transform: scale(0.97); box-shadow: 0 0 0 2px #e6d6bd, 0 0 24px rgba(230, 214, 189, 0.5); } 100% { box-shadow: inset 0 0.5px 0 rgba(255, 255, 255, 0.22), 0 0 0 2px transparent; } }
 .chain-empty { display: grid; justify-items: center; gap: 8px; padding: 34px 20px; border-radius: 18px; border: 1.5px dashed var(--hairline); color: var(--text-2); text-align: center; transition: border-color 0.2s, background-color 0.2s; }
 .chain-empty .i { width: 22px; height: 22px; color: var(--text-3); }
